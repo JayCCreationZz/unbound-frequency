@@ -6,3 +6,14 @@ a{color:#e2abf3}a:hover{color:#fff}button,input,textarea,select{font:inherit}but
 @media(max-width:850px){.uf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.uf-art-hero{grid-template-columns:1fr 250px}.uf-top .uf-wrap{flex-wrap:wrap;padding:15px 0}.uf-top nav{gap:12px}}
 @media(max-width:590px){.uf-grid,.uf-grid.two,.uf-art-hero{grid-template-columns:1fr}.uf-top nav a{font-size:12px}.uf-head{padding:53px 0 30px}.uf-head h1{font-size:55px}.uf-section{padding:37px 0}.uf-row{align-items:flex-start;flex-direction:column}.uf-hero-art{max-width:350px}.uf-wrap{width:calc(100% - 30px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Release tracklists: clear hierarchy despite the global horror-brush identity. */
+.uf-album summary{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.uf-album summary strong{font-size:1.1em}
+.uf-album summary span{opacity:.78;font-size:.88em}
+.uf-tracklist{list-style:decimal;padding-left:34px;margin:12px 0 25px}
+.uf-tracklist li{padding:8px 0;border-bottom:1px solid #503b57;display:list-item}
+.uf-tracklist li span{display:inline-block;max-width:83%;vertical-align:top}
+.uf-tracklist li time{float:right;color:#c0a3ce;margin-left:14px;white-space:nowrap}
+.uf-album .uf-actions{margin-top:15px}
+@media(max-width:590px){.uf-album summary{display:block}.uf-album summary span{display:block;margin-top:5px}.uf-tracklist{padding-left:27px}.uf-tracklist li span{max-width:70%}}
