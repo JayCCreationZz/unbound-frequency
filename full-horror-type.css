@@ -1,0 +1,59 @@
+/* UNBOUND FREQUENCY — FULL SITE HORROR BRUSH TYPE
+   The requested Road Rage lettering is applied to all written UI surfaces.
+   Keep layouts, inputs and legal pages generously spaced for readability.
+   The source is SIL Open Font License 1.1, via googlefonts/road-rage. */
+@font-face{
+ font-family:"UF Horror Brush";
+ src:url("https://raw.githubusercontent.com/googlefonts/road-rage/master/fonts/ttf/RoadRage-Regular.ttf") format("truetype");
+ font-style:normal;font-weight:400;font-display:swap;
+}
+html body, body *:not(svg):not(path):not(text):not(tspan) {
+ font-family:"UF Horror Brush",Impact,"Arial Narrow",Arial,sans-serif!important;
+}
+html body{font-size:19px;line-height:1.64}
+body p,body li,body .section-sub,body .subtitle,body .small,body .note,body .msg,body .status,body .muted,body .section-intro,body .footnote,body .new-summary,body .dialog-panel #dialogBiography,body .dialog-panel p,body .feature p,body .about p,body .side p,body .side li{
+ font-size:clamp(20px,2vw,24px)!important;line-height:1.48!important;letter-spacing:.01em!important;
+}
+body label,body .field small,body .field label,body input,body select,body textarea,body option,
+body table,body td,body th,body .check{
+ font-size:clamp(19px,2vw,23px)!important;line-height:1.4!important;letter-spacing:.01em!important;
+}
+body input,body select,body textarea{min-height:51px!important;padding:12px 15px!important}
+body textarea{min-height:136px!important}
+body button,body a.btn,body button.btn,body .btn,body .social a,body nav a,body header nav a{
+ font-size:clamp(18px,1.7vw,22px)!important;line-height:1.16!important;letter-spacing:.02em!important;
+}
+body .btn,body button.btn{min-height:57px!important}
+body h1,body h2,body h3,body .section-title,body .artist-name,body .feature h3,body .dialog-panel h2{
+ letter-spacing:.015em!important;line-height:1.02!important;
+}
+body .artist-name,body .feature h3{font-size:clamp(30px,3.1vw,45px)!important}
+body .section-title{font-size:clamp(36px,4.5vw,61px)!important}
+body .status,body .badge,body .eyebrow,body .small-label,body .gallery-label,body .hero-micro,
+body .new-overline,body .artist-genre,body .legend{
+ font-size:clamp(17px,1.55vw,20px)!important;letter-spacing:.05em!important;line-height:1.2!important;
+}
+body .brand-text span:first-child,body .uf-mini-type .uf-first{font-size:19px!important}
+body .brand-text span:last-child,body .uf-mini-type .uf-last{font-size:28px!important}
+body .new-declaration{font-size:clamp(23px,2.8vw,37px)!important;letter-spacing:.07em!important}
+body .footer-brand{font-size:39px!important}
+body footer,body footer p,body footer a{font-size:20px!important;line-height:1.3!important}
+body pre,body code{font-family:"UF Horror Brush",Impact,Arial,sans-serif!important;font-size:21px;line-height:1.45}
+@media(max-width:760px){
+ body nav a,body header nav a{font-size:20px!important}
+ body .hero-v2 .actions .btn{font-size:19px!important;padding:15px 17px!important;min-height:62px!important}
+ body .artist-name{font-size:36px!important}
+ body .section-title{font-size:42px!important}
+ body .dialog-panel #dialogBiography,body .dialog-panel p,body p{font-size:21px!important}
+ body .brand-text span:last-child,body .uf-mini-type .uf-last{font-size:23px!important}
+}
+@media(max-width:480px){
+ body .hero-v2 .actions{grid-template-columns:1fr!important}
+ body .hero-v2 .actions .btn{width:100%!important}
+ body .artist-caption{padding:19px}
+ body .artist-genre{font-size:17px!important}
+ body .hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(56px,13.5vw,84px)!important}
+ body .hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(54px,12.5vw,78px)!important}
+ body .dialog-panel #dialogBiography{font-size:21px!important;line-height:1.5!important}
+}
+@media(prefers-reduced-motion:reduce){body .btn{transition:none!important}}
