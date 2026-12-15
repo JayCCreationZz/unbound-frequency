@@ -30,11 +30,28 @@ $("#showAll").onclick=()=>{favOnly=false;draw()};$("#showFavorites").onclick=()=
 }
 function transmissions(){
 let found=new Set(store.get("uf-transmissions-v1"));
-R.innerHTML='<div class="x-panel"><h2>Hidden transmissions</h2><p>Eight separate encrypted signals. Decode each one to uncover an excerpt from that artist’s established lore, without crossing universes.</p><p id="decoded" class="x-statusline"></p><button id="reset" class="x-btn alt">Reset discoveries</button></div><div class="x-grid two" id="signals"></div>';
+const clues={
+"the-blackwood-institute":["What is the numbered investigation unit?","UNIT7"],
+"the-unclaimed-show":["Name of the nightmare carnival?","HOLLOWGRIN"],
+"sons-of-ragnarok":["Name of the Norse end-times?","RAGNAROK"],
+"when-the-demons-call":["Which named character begins with G?","GRIMM"],
+"saint-monroe":["What is Saint's surname?","MONROE"],
+"necrostatic":["What did Mortessa become?","DELIRIA"],
+"punjab-di-garj":["Which drum anchors this band's fusion?","DHOL"],
+"the-gallows-saints":["Which word comes before Saints in the band name?","GALLOWS"]
+};
+const normalize=v=>v.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f\s_-]/g,"");
+R.innerHTML='<div class="x-panel"><h2>Signal decryption</h2><p>Eight separate transmissions. Solve each question using the established artist lore. These are fictional puzzles, not new canon.</p><p id="decoded" class="x-statusline"></p><button id="reset" class="x-btn alt">Reset discoveries</button></div><div class="x-grid two" id="signals"></div>';
 function draw(){
-$("#decoded").textContent=found.size+" / "+A.length+" discovered on this device";
-$("#signals").innerHTML=A.map((a,i)=>'<article class="x-card"><p class="x-meta">UF SIGNAL '+String(i+1).padStart(2,"0")+'</p><h3>'+E(a.name)+'</h3><button class="x-archive-button" data-signal="'+E(a.slug)+'" aria-expanded="'+found.has(a.slug)+'">'+(found.has(a.slug)?"SIGNAL DECODED ▾":"DECODE TRANSMISSION ↗")+'</button>'+(found.has(a.slug)?'<div class="x-archive-reveal"><strong>'+E(a.identity)+'</strong><p>'+E(a.lore)+'</p><a href="'+L(a)+'">Full archive ↗</a></div>':'')+'</article>').join("");
-document.querySelectorAll("[data-signal]").forEach(b=>b.onclick=()=>{found.add(b.dataset.signal);store.set("uf-transmissions-v1",[...found]);draw()});
+$("#decoded").textContent=found.size+" / "+A.length+" decoded on this device";
+$("#signals").innerHTML=A.map((artist,i)=>{
+const clue=clues[artist.slug]||["What is this artist's name?",artist.name],done=found.has(artist.slug);
+return '<article class="x-card"><p class="x-meta">UF SIGNAL '+String(i+1).padStart(2,"0")+'</p><h3>'+E(artist.name)+'</h3><p>'+E(clue[0])+'</p>'+(done?'<div class="x-archive-reveal"><strong>'+E(artist.identity)+'</strong><p>'+E(artist.lore)+'</p><a href="'+L(artist)+'">Open artist archive ↗</a></div>':'<label class="x-label" for="code-'+E(artist.slug)+'">Decode phrase</label><input class="x-input" id="code-'+E(artist.slug)+'" autocomplete="off" placeholder="Enter a lore keyword"><button class="x-btn alt" style="margin-top:10px" data-unlock="'+E(artist.slug)+'">Unlock transmission ↗</button><p role="status" class="x-small" id="status-'+E(artist.slug)+'"></p>')+'</article>';
+}).join("");
+document.querySelectorAll("[data-unlock]").forEach(btn=>btn.onclick=()=>{
+const slug=btn.dataset.unlock,value=$("#code-"+slug).value.trim(),answer=clues[slug]?.[1]||"";
+if(normalize(value)===normalize(answer)){found.add(slug);store.set("uf-transmissions-v1",[...found]);draw()}else $("#status-"+slug).textContent="Signal not recognised. Try another lore keyword.";
+});
 }
 $("#reset").onclick=()=>{found.clear();store.set("uf-transmissions-v1",[]);draw()};draw();
 }
