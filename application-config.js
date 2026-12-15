@@ -1,6 +1,5 @@
-/* Configure after creating and verifying a Formspree account and form.
- * Replace the empty string below with your verified Formspree endpoint,
- * for example https://formspree.io/f/abcdefgh.
- * Never put passwords, API secrets or private account credentials here.
+/* Unbound Frequency artist application endpoint.
+ * Email routing and verified notifications are configured inside Formspree.
+ * Do not store passwords or private API tokens in this public repository.
  */
-window.UNBOUND_APPLICATION_ENDPOINT = "";
+window.UNBOUND_APPLICATION_ENDPOINT = "https://formspree.io/f/mqpbbrae";
