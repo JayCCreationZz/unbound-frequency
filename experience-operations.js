@@ -7,6 +7,16 @@ const future=all.filter(x=>date(x)&&date(x)>today).sort((a,b)=>date(a)-date(b)),
 function item(x,next){const r=x.r,a=x.a,link=r.platforms?.[0]?.url;
 return '<article class="x-timeline-entry"><div class="x-status">'+E(a.name)+' / '+(next?"CONFIRMED UPCOMING":"RELEASE ARCHIVE")+'</div><h3>'+E(r.title)+'</h3><p>'+E(r.date||"Date not confirmed")+' · '+E(r.status)+'</p><div class="x-actions"><a class="x-btn alt" href="'+L(a)+'">Artist details ↗</a>'+(link?'<a class="x-btn alt" href="'+E(link)+'" target="_blank" rel="noopener noreferrer">Listen ↗</a>':'')+(next?'<button class="x-btn" data-calendar="'+E(r.date)+'" data-title="'+E(r.title)+'" data-id="'+E(a.slug)+'">Save date ↓</button>':'')+'</div></article>'}
 R.innerHTML='<div class="x-panel"><h2>Next release transmission</h2>'+(future.length?item(future[0],true):'<div class="x-signal">No confirmed future date is currently announced. Countdown inactive.</div>')+'</div><section class="x-main"><h2>Confirmed historical release dates</h2><div class="x-chronology">'+(past.length?past.map(x=>item(x,false)).join(""):'<p>Release dates awaiting verification.</p>')+'</div><h2>Dates awaiting verification</h2><div class="x-chronology">'+unknown.map(x=>item(x,false)).join("")+'</div></section>';
+if(future.length){
+ const target=document.createElement("p");target.className="x-signal";target.setAttribute("aria-live","off");
+ const first=R.querySelector(".x-panel");if(first)first.appendChild(target);
+ const releaseDate=date(future[0]);
+ const render=()=>{const remaining=releaseDate.getTime()-Date.now();
+ if(remaining<=0){target.textContent="Release day has arrived. Check the artist's official channels.";return}
+ const days=Math.floor(remaining/86400000),hours=Math.floor(remaining%86400000/3600000),minutes=Math.floor(remaining%3600000/60000);
+ target.textContent="RELEASE COUNTDOWN / "+days+" days · "+hours+" hours · "+minutes+" minutes";};
+ render();const timer=setInterval(()=>{render();if(releaseDate<=new Date())clearInterval(timer)},60000);
+}
 document.querySelectorAll("[data-calendar]").forEach(b=>b.onclick=()=>{const d=b.dataset.calendar.replace(/-/g,""),end=new Date(Date.parse(b.dataset.calendar+"T12:00:00Z")+86400000).toISOString().slice(0,10).replace(/-/g,"");
 const calendar=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Unbound Frequency//Release Centre//EN","BEGIN:VEVENT","UID:"+b.dataset.id+d+"@unboundfrequency","DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+end,"SUMMARY:"+b.dataset.title.replace(/[,;\\]/g," "),"END:VEVENT","END:VCALENDAR"].join("\r\n"),u=URL.createObjectURL(new Blob([calendar],{type:"text/calendar"})),a=document.createElement("a");a.href=u;a.download="unbound-release.ics";a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)});
 }
