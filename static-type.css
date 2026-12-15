@@ -106,3 +106,69 @@
  .hero-v2 .signal-wordmark .wordmark-top::before,
  .hero-v2 .signal-wordmark .wordmark-bottom::before{opacity:0!important}
 }
+
+
+/* UF brush horror typography — Road Rage, a freely licensed brush display face.
+   Source: Google Fonts / googlefonts/road-rage (SIL OFL 1.1).
+   Served via GitHub's public static asset CDN, not Google Fonts API.
+   Keep ordinary paragraphs, buttons and form fields in accessible system sans. */
+@font-face{
+ font-family:"UF Horror Brush";
+ src:url("https://raw.githubusercontent.com/googlefonts/road-rage/master/fonts/ttf/RoadRage-Regular.ttf") format("truetype");
+ font-style:normal;font-weight:400;font-display:swap;
+}
+.hero-v2 .signal-wordmark .wordmark-top,
+.hero-v2 .signal-wordmark .wordmark-bottom{
+ font-family:"UF Horror Brush",Impact,"Arial Narrow",sans-serif;
+ font-weight:400;
+ letter-spacing:.018em;
+ line-height:.84;
+ text-shadow:1px 2px 0 #25112d;
+}
+.hero-v2 .signal-wordmark .wordmark-top{
+ font-size:clamp(76px,9vw,145px);
+ letter-spacing:.055em;
+}
+.hero-v2 .signal-wordmark .wordmark-bottom{
+ font-size:clamp(80px,10.5vw,165px);
+ margin-top:-4px;
+ letter-spacing:.012em;
+}
+.hero-v2 .signal-wordmark .wordmark-divider{
+ font-family:"UF Horror Brush",Impact,sans-serif;
+ color:#cc62f6;
+ font-size:.7em;
+ margin-left:.18em;
+}
+.about h2.manifesto-head{
+ font-family:"UF Horror Brush",Impact,"Arial Narrow",sans-serif;
+ font-weight:400;
+ font-size:clamp(66px,8vw,135px);
+ letter-spacing:.005em;
+ line-height:.86;
+ text-shadow:1px 2px 0 #301333;
+}
+.brand .brand-text span:last-child,
+.uf-mini-brand .uf-mini-type .uf-last{
+ font-family:"UF Horror Brush",Impact,"Arial Narrow",sans-serif!important;
+ font-size:27px!important;font-weight:400!important;letter-spacing:.045em!important;
+}
+.brand .brand-text span:first-child,
+.uf-mini-brand .uf-mini-type .uf-first{
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-weight:800!important;letter-spacing:.22em!important;
+}
+@media(max-width:1060px){
+ .hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(68px,9vw,115px)}
+ .hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(72px,10.2vw,130px)}
+}
+@media(max-width:790px){
+ .hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(70px,12vw,125px)}
+ .hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(76px,13vw,140px)}
+}
+@media(max-width:510px){
+ .hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(59px,13.1vw,80px)}
+ .hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(60px,14vw,87px)}
+ .about h2.manifesto-head{font-size:clamp(60px,12vw,86px)}
+ .brand .brand-text span:last-child{font-size:22px!important}
+}
