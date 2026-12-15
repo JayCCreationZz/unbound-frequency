@@ -186,7 +186,10 @@ begin
   insert into public.uf_management_audit(actor_id,entity_table,entity_id,action)
   values ((select auth.uid()),tg_table_name,
     case when tg_op='DELETE' then old.id else new.id end,tg_op);
-  return case when tg_op='DELETE' then old else new end;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 revoke all on function uf_private.log_mutation() from public, anon, authenticated;
