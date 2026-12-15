@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100718"><meta name="description" content="Listen to released Unbound Frequency artists and experience interactive music visualisers."><link rel="icon" href="./favicon.svg" type="image/svg+xml"><title>Listen & Visualise | Unbound Frequency</title><style>
+:root{--purple:#c53af1;--bg:#0b0810;--border:#72358a}*{box-sizing:border-box}body{background:radial-gradient(ellipse at 65% 0%,#3b164c,transparent 44%),var(--bg);color:#f6ecff;font:15px/1.6 system-ui,Arial,sans-serif;margin:0}a{color:#ebb0ff}a:hover{color:white}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #f0aaff;outline-offset:3px}.container{width:min(1120px,calc(100% - 35px));margin:auto}header{position:sticky;top:0;background:#09060edc;backdrop-filter:blur(12px);border-bottom:1px solid #652c79;z-index:10}header .container{display:flex;align-items:center;justify-content:space-between;min-height:70px;gap:15px}.brand{text-decoration:none;color:#fff;font:900 24px/.87 Impact,Arial,sans-serif;letter-spacing:1px}.brand span{color:var(--purple)}header nav{display:flex;gap:19px;flex-wrap:wrap}header nav a{text-decoration:none;font-size:12px;font-weight:700}h1,h2,h3{font-family:Impact,'Arial Narrow',Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase}h1{font-size:clamp(49px,9vw,84px);line-height:1.02;margin:8px 0 17px}.intro{text-align:center;padding:58px 0 35px}.intro>span{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#d583f9;font-weight:800}.intro p{max-width:760px;margin:10px auto 0;color:#c9b1d4}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px;margin:20px auto 60px}.item{position:relative;border:1px solid #77348c;background:linear-gradient(140deg,#271130,#110a17);overflow:hidden;border-radius:4px}.item-top{padding:26px;display:flex;gap:18px;align-items:center}.cover{width:125px;height:125px;flex-shrink:0;object-fit:cover;border:1px solid #9846b2}.item h2{font-size:clamp(24px,3vw,36px);line-height:1.02;margin:0}.subtitle{font-size:13px;color:#bb9aca;margin:9px 0 0}.status{font-size:10px;color:#e5a9fd;letter-spacing:2px;text-transform:uppercase;font-weight:800}.canvas-holder{padding:10px 18px;background:#0b0614;position:relative}.spectrum{width:100%;height:116px;display:block}.legend{font-size:11px;color:#a788b5;margin:5px 0 10px;text-align:center}.controls{display:flex;align-items:center;gap:10px;padding:18px;flex-wrap:wrap}.btn{background:linear-gradient(125deg,#b92fea,#6d1b98);border:1px solid #db83fc;color:white;padding:10px 13px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:800;font-size:11px}.btn.secondary{background:#20112d}.msg{font-size:12px;color:#d1b3d9;line-height:1.6;min-height:19px}.info{border:1px solid #65317c;background:#1a0e22;padding:20px 24px;margin:12px auto 55px;color:#cbb6d4;font-size:14px}footer{padding:25px;text-align:center;border-top:1px solid #612573;font-size:12px;color:#b6a0bf}footer a{margin:0 9px}@media(max-width:760px){.grid{grid-template-columns:1fr}.item-top{padding:18px}.cover{width:98px;height:98px}header .container{padding:15px 0;align-items:flex-start;flex-direction:column}.item h2{font-size:27px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body><header><div class="container"><a class="brand" href="./">UNBOUND FREQUENCY<span>.</span></a><nav><a href="./">Home</a><a href="./#artists">Artists</a><a href="./#underground">Underground</a><a href="./privacy.html">Privacy</a></nav></div></header>
+<main class="container"><section class="intro"><span>Official artists · Released music</span><h1>Hear the Frequency<span style="color:#c138ee">.</span></h1><p>Discover official releases from all four distributed Unbound Frequency artists. Each visualiser is ready to react to authorised preview audio when those files are supplied.</p></section><section class="grid" id="players" aria-label="Published artist listening stations"></section><aside class="info"><strong>How the visualisers work:</strong> A gentle decorative waveform appears while idle. For true beat-reactive movement, we need an audio file we can legally host on this website. Once a file named <code>audio/artist-slug.mp3</code> is added, its player will use the browser's Web Audio API to analyse frequencies in real time. Clicking a published release link opens the official music platform, where the music plays separately. This site does not capture or analyse Spotify, Amazon Music or Apple Music player audio, and does not set tracking cookies.</aside></main>
+<footer><a href="./">Home</a><a href="./privacy.html">Privacy Policy</a><a href="./cookies.html">Cookie Policy</a><p>© 2026 Unbound Frequency · One label. No creative boundaries.</p></footer>
+<script>
+const data=[
+{slug:"the-blackwood-institute",artist:"The Blackwood Institute",release:"Ashcroft: The Ward 9 Files",cover:"assets/the-blackwood-institute.webp",url:"https://music.amazon.ca/tracks/B0HQ27V2YB",color:"#70d1d6"},
+{slug:"the-unclaimed-show",artist:"The Unclaimed Show",release:"The Faces Beneath The Paint",cover:"assets/the-unclaimed-show.webp",url:"https://music.amazon.com/albums/B0HTCWJB82",color:"#ff5d85"},
+{slug:"sons-of-ragnarok",artist:"Sons of Ragnarok",release:"The Last Watchmen",cover:"assets/sons-of-ragnarok.webp",url:"https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok",color:"#e2ac6a"},
+{slug:"when-the-demons-call",artist:"When The Demons Call",release:"The Sky Is Coming Down",cover:"assets/when-the-demons-call.webp",url:"https://music.amazon.com/artists/B0GR1NQX1V/when-the-demons-call",color:"#ff4a61"}
+];
+const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+const active=[];
+function station(item){
+ const box=document.createElement("article");box.className="item";box.innerHTML='<div class="item-top"><img class="cover" src="'+item.cover+'" alt="" loading="lazy"><div><div class="status">Officially released</div><h2>'+item.artist+'</h2><p class="subtitle">'+item.release+'</p></div></div><div class="canvas-holder"><canvas class="spectrum" aria-label="Frequency animation for '+item.artist+'"></canvas><div class="legend">Decorative until preview audio is playing</div></div><div class="controls"><button class="btn play" type="button" aria-label="Play or pause '+item.artist+' preview">Play preview</button><a class="btn secondary" target="_blank" rel="noopener noreferrer" href="'+item.url+'">Listen to release ↗</a><div class="msg" role="status"></div></div>';
+ document.getElementById("players").append(box);
+ const canvas=box.querySelector("canvas"),ctx=canvas.getContext("2d");const button=box.querySelector(".play"),label=box.querySelector(".legend"),msg=box.querySelector(".msg");
+ const audio=new Audio();audio.preload="none";audio.src="audio/"+item.slug+".mp3";audio.crossOrigin="anonymous";
+ let ac=null, analyser=null, buffer=null,playing=false,tick=0,frame=0;
+ function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0)}
+ resize();new ResizeObserver(resize).observe(canvas);
+ function draw(){
+ const w=canvas.getBoundingClientRect().width,h=canvas.getBoundingClientRect().height;
+ ctx.clearRect(0,0,w,h);
+ const bars=58,gap=3,bw=(w-gap*(bars-1))/bars;let values=null;
+ if(playing&&analyser){if(!buffer)buffer=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(buffer);values=buffer}
+ tick+=.018;
+ for(let i=0;i<bars;i++){
+ const v=values?values[Math.floor((i/bars)**1.5*Math.min(values.length-1,400))]/255 : (reduced.matches?.13:.13+.08*Math.sin(i*.37+tick)*Math.cos(tick*.6));
+ const power=values?Math.max(.05,v):Math.max(.04,v);
+ const bh=Math.max(3,power*(h*.79));const x=i*(bw+gap),y=(h-bh)/2;
+ ctx.fillStyle=item.color;ctx.globalAlpha=values?.6+power*.4:.42+power*.4;ctx.fillRect(x,y,bw,bh);
+ }
+ ctx.globalAlpha=1; if(!reduced.matches||playing)frame=requestAnimationFrame(draw);
+ }
+ draw();
+ button.onclick=async()=>{
+ if(playing){audio.pause();return}
+ if(reduced.matches&&frame===0)draw();
+ try{
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();analyser=ac.createAnalyser();analyser.fftSize=1024;const src=ac.createMediaElementSource(audio);src.connect(analyser);analyser.connect(ac.destination)}
+ await ac.resume();await audio.play();msg.textContent="Playing authorised preview."; 
+ }catch(e){msg.textContent="Preview file not installed yet. Use Listen to release to hear published music.";button.textContent="Preview unavailable";button.disabled=true;playing=false;label.textContent="Decorative waveform · no audio signal"; }
+ };
+ audio.addEventListener("playing",()=>{playing=true;button.textContent="Pause preview";label.textContent="Live audio-reactive spectrum";msg.textContent="Playing authorised preview";if(reduced.matches)draw()});
+ audio.addEventListener("pause",()=>{playing=false;button.textContent="Play preview";label.textContent="Decorative waveform · paused"});
+ audio.addEventListener("ended",()=>{playing=false;button.textContent="Play preview";label.textContent="Decorative waveform · preview finished"});
+ audio.addEventListener("error",()=>{playing=false;button.textContent="Preview unavailable";button.disabled=true;msg.textContent="No hosted preview file yet. Listen via the released music link.";});
+ active.push({audio,stop(){audio.pause()}});
+}
+data.forEach(station);
+</script></body></html>
