@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="title desc">
+<title id="title">Unbound Frequency signal break emblem</title>
+<desc id="desc">Angular U and F monogram intersected by a violet frequency signal, in an open industrial frame.</desc>
+<defs><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#df86ff"/><stop offset=".52" stop-color="#a638e1"/><stop offset="1" stop-color="#7835c3"/></linearGradient></defs>
+<path d="M38 22H229L297 90V270L270 297H91L22 228V48Z" stroke="#8f5ba2" stroke-width="2" fill="#120b19"/>
+<path d="M39 22H228L297 91V114" stroke="url(#accent)" stroke-width="9" fill="none"/>
+<path d="M297 206V270L270 297H92" stroke="url(#accent)" stroke-width="9" fill="none"/>
+<path d="M22 113V48L39 22" stroke="#cf87e9" stroke-width="9" fill="none"/>
+<path d="M70 72V172C70 202 94 225 124 225S178 202 178 172V72" stroke="#F5EDF6" stroke-width="27" stroke-linecap="square" fill="none"/>
+<path d="M211 72V223M211 85H268M211 149H257" stroke="#F5EDF6" stroke-width="27" stroke-linecap="square" fill="none"/>
+<path d="M33 244H66L78 231L90 262L102 219L115 252L128 242H155L165 234L178 260L190 224L203 245H237L248 232L258 245H286" fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M22 272H72M248 47H297" stroke="#b879ce" stroke-width="2"/>
+</svg>
