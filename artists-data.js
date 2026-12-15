@@ -10,6 +10,50 @@ window.UF_ARTISTS=[
     "members": "Echo · Hex · Raven · Relic",
     "catalog": [
       {
+        "title": "Ashcroft: The Ward 9 Files",
+        "status": "officially released — storefront verified",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music",
+            "url": "https://music.amazon.ca/tracks/B0HQ27V2YB"
+          }
+        ],
+        "tracks": [
+          {
+            "number": 1,
+            "title": "Case File 002: Ashcroft Instake",
+            "duration": "06:32"
+          },
+          {
+            "number": 2,
+            "title": "Some Patients Never Leave",
+            "duration": "05:31"
+          },
+          {
+            "number": 3,
+            "title": "Don't Wake Them",
+            "duration": "04:56"
+          },
+          {
+            "number": 4,
+            "title": "Sedation Blackout",
+            "duration": "05:23"
+          },
+          {
+            "number": 5,
+            "title": "Unit 3 Never Returned",
+            "duration": "05:13"
+          },
+          {
+            "number": 6,
+            "title": "Ward 9 Is Listening",
+            "duration": "05:52"
+          }
+        ],
+        "source": "https://music.amazon.ca/tracks/B0HQ27V2YB"
+      },
+      {
         "title": "Ashcroft: The Haunting",
         "status": "reported release — metadata pending",
         "date": null,
@@ -44,9 +88,131 @@ window.UF_ARTISTS=[
     "catalog": [
       {
         "title": "The Faces Beneath The Paint",
-        "status": "reported release — metadata pending",
-        "date": null,
-        "platforms": []
+        "status": "officially released — storefront verified",
+        "date": "2026-12-04",
+        "platforms": [
+          {
+            "platform": "Amazon Music",
+            "url": "https://music.amazon.com/albums/B0HTCWJB82"
+          }
+        ],
+        "tracks": [
+          {
+            "number": 1,
+            "title": "The Paint Is Still Wet",
+            "duration": "05:23"
+          },
+          {
+            "number": 2,
+            "title": "The Laughter Has Teeth",
+            "duration": "05:25"
+          },
+          {
+            "number": 3,
+            "title": "The Hollow Smile",
+            "duration": "04:51"
+          },
+          {
+            "number": 4,
+            "title": "A Grin Of Violence",
+            "duration": "04:52"
+          },
+          {
+            "number": 5,
+            "title": "Behind Malice's Mask",
+            "duration": "04:36"
+          },
+          {
+            "number": 6,
+            "title": "Who Wore Our Faces",
+            "duration": "05:15"
+          }
+        ],
+        "source": "https://music.amazon.com/albums/B0HTCWJB82"
+      },
+      {
+        "title": "The Carnival Never Sleeps",
+        "status": "officially released — storefront verified",
+        "date": "2026-11-30",
+        "platforms": [
+          {
+            "platform": "Amazon Music",
+            "url": "https://music.amazon.com/albums/B0HTG8BFM9"
+          }
+        ],
+        "tracks": [
+          {
+            "number": 1,
+            "title": "The Carnival Never Sleeps",
+            "duration": "05:07"
+          },
+          {
+            "number": 2,
+            "title": "Three Thirty Three",
+            "duration": "04:36"
+          },
+          {
+            "number": 3,
+            "title": "The Clowns Are Out Tonight",
+            "duration": "05:02"
+          },
+          {
+            "number": 4,
+            "title": "A Smile Without Permission",
+            "duration": "05:08"
+          },
+          {
+            "number": 5,
+            "title": "The Ringmistress Has Lost Her Voice",
+            "duration": "05:03"
+          },
+          {
+            "number": 6,
+            "title": "The Things We Did While Sleeping",
+            "duration": "03:58"
+          },
+          {
+            "number": 7,
+            "title": "The Widow's Unfinished Memory",
+            "duration": "04:30"
+          },
+          {
+            "number": 8,
+            "title": "The Painted Congregation",
+            "duration": "04:21"
+          },
+          {
+            "number": 9,
+            "title": "Four Clowns, One Coffin",
+            "duration": "04:40"
+          },
+          {
+            "number": 10,
+            "title": "The House Of Borrowed Names",
+            "duration": "04:41"
+          },
+          {
+            "number": 11,
+            "title": "Don't Wake The Ringmaster",
+            "duration": "04:22"
+          },
+          {
+            "number": 12,
+            "title": "The Night The Music Stopped",
+            "duration": "04:10"
+          },
+          {
+            "number": 13,
+            "title": "No One Remembers The Morning",
+            "duration": "05:14"
+          },
+          {
+            "number": 14,
+            "title": "When The Last Clown Laughs",
+            "duration": "04:53"
+          }
+        ],
+        "source": "https://music.amazon.com/albums/B0HTG8BFM9"
       }
     ],
     "lore": "Enter the Hollowgrin Carnival. Behind the warped calliope, crooked circus organ and manic laughter are attractions that hide a darker truth.",
@@ -68,7 +234,57 @@ window.UF_ARTISTS=[
     "art": null,
     "identity": "Norse sagas",
     "members": "War drums · Heavy guitars",
-    "catalog": [],
+    "catalog": [
+      {
+        "title": "The Last Watchmen",
+        "status": "officially released — storefront verified",
+        "date": "2026-12-01",
+        "platforms": [
+          {
+            "platform": "Amazon Music",
+            "url": "https://music.amazon.com/albums/B0HTHHVW4H"
+          }
+        ],
+        "tracks": [
+          {
+            "number": 1,
+            "title": "Keep The Beacon Dark",
+            "duration": "03:57"
+          },
+          {
+            "number": 2,
+            "title": "No Bell At The Harbour",
+            "duration": "04:03"
+          },
+          {
+            "number": 3,
+            "title": "The Oath I Kept",
+            "duration": "03:56"
+          },
+          {
+            "number": 4,
+            "title": "Three Knocks Across The Water",
+            "duration": "04:02"
+          },
+          {
+            "number": 5,
+            "title": "Burn The Oath Hall",
+            "duration": "04:05"
+          },
+          {
+            "number": 6,
+            "title": "One Oar Short",
+            "duration": "04:10"
+          },
+          {
+            "number": 7,
+            "title": "Dawn Without A Hall",
+            "duration": "04:35"
+          }
+        ],
+        "source": "https://music.amazon.com/albums/B0HTHHVW4H"
+      }
+    ],
     "lore": "Every battle, oath and sacrifice belongs within a self-contained Norse saga. The music follows myth rather than replacing it.",
     "website": null,
     "bio": "Sons of Ragnarok draws its power from Norse mythology, warrior legends and the shadow of Ragnarök. The band tells stories of oaths, sacrifice, conflict and fate through a distinctly heavy metal lens, keeping the mythology at the centre of the music rather than treating it as decoration.\n\nIts sound is forged from thunderous war drums, down-tuned chugging guitars, commanding vocals and driving rhythmic changes. Where the story calls for battle, the music answers with relentless weight; where the gods and their consequences loom, the arrangements leave space for tension and resolve. Sons of Ragnarok is Viking heavy metal built to sound like a saga being fought in real time.",
@@ -88,7 +304,52 @@ window.UF_ARTISTS=[
     "art": "./assets/when-the-demons-call.webp",
     "identity": "Apocalyptic tales",
     "members": "Grimm · Vex · Fae Seraphene · Mordrake",
-    "catalog": [],
+    "catalog": [
+      {
+        "title": "The Sky Is Coming Down",
+        "status": "officially released — storefront verified",
+        "date": "2026-12-02",
+        "platforms": [
+          {
+            "platform": "Amazon Music",
+            "url": "https://music.amazon.co.uk/albums/B0HTGYVMBD"
+          }
+        ],
+        "tracks": [
+          {
+            "number": 1,
+            "title": "The Sky Is Coming Down",
+            "duration": "06:17"
+          },
+          {
+            "number": 2,
+            "title": "March Of The Hollow",
+            "duration": "06:26"
+          },
+          {
+            "number": 3,
+            "title": "Blood In The Atmosphere",
+            "duration": "06:48"
+          },
+          {
+            "number": 4,
+            "title": "No Gods Left To Answer",
+            "duration": "04:44"
+          },
+          {
+            "number": 5,
+            "title": "We Are The Last Fire",
+            "duration": "06:21"
+          },
+          {
+            "number": 6,
+            "title": "Ashes Of The Last Dawn",
+            "duration": "06:24"
+          }
+        ],
+        "source": "https://music.amazon.co.uk/albums/B0HTGYVMBD"
+      }
+    ],
     "lore": "Demonic imagery, inner conflict and the breaking world form this project's mythology.",
     "website": null,
     "bio": "When The Demons Call is a dark metal project whose stories move through demonic imagery, inner conflict and apocalyptic themes. Figures including Grimm, Vex, Fae Seraphene and Mordrake belong to its established creative world, giving the music a cast through which danger, temptation and the struggle for survival can unfold.\n\nThe band approaches heavy music as a vehicle for a continuing narrative, combining ominous atmosphere with forceful, aggressive songwriting. Each release offers another perspective on a universe shaped by choices, consequences and the things that answer when the darkness calls. When The Demons Call is part of Unbound Frequency's officially released artist roster.",
