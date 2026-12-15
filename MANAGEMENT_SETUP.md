@@ -9,7 +9,7 @@
 - **Owner login pending:** Supabase Auth has no users and the staff role table is empty. No one can yet enter the private dashboard.
 
 **Next required owner setup:**
-1. Open [Authentication > Users](https://supabase.com/dashboard/project/pljvovvcfeacrncdhzev/auth/users) and invite the **exact email address you want to use as the label owner**. The application notification inbox does not automatically become the owner login.
+1. Open [Authentication > Users](https://supabase.com/dashboard/project/pljvovvcfeacrncdhzev/auth/users) and invite **jackthomasperks@gmail.com** as the label owner login. The separate application notification inbox (theblackwoodinstitute@gmail.com) does not receive owner permissions.
 2. Under Authentication > URL Configuration, set Site URL to `https://jayccreationzz.github.io/unbound-frequency/` and permit `https://jayccreationzz.github.io/unbound-frequency/management.html` as a redirect URL.
 3. Once the invited user exists, add that exact Supabase Auth user's UUID to `public.uf_staff` with the role `owner` using the SQL command below. Do not grant owner based on an unverified or mistaken email address.
 4. Test sign-in and staff access on `management.html`; then test that nonstaff accounts cannot read any private records.
@@ -46,12 +46,12 @@ Every private table uses Row Level Security. The schema intentionally grants **n
 
 In Supabase > Authentication > Users, invite your chosen owner email. The label currently uses `theblackwoodinstitute@gmail.com` as its application inbox, but the management login may be different.
 
-After the invitation has created a user and they can receive magic links, run the following SQL in the private SQL Editor, replacing the email with the **exact authenticated owner login email**:
+After the invitation has created the Supabase Auth user and the address has been verified, run the following SQL in the private SQL Editor using the confirmed owner's email:
 
 ```sql
 insert into public.uf_staff (user_id, role)
 select id, 'owner' from auth.users
-where email = 'REPLACE-WITH-YOUR-AUTH-LOGIN-EMAIL'
+where email = 'jackthomasperks@gmail.com'
 on conflict (user_id) do update set role = 'owner';
 ```
 
