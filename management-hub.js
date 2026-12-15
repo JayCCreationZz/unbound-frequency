@@ -102,7 +102,7 @@ try{await load()}catch(e){alert("Could not read the secure database: "+err(e),"e
 }
 $("#mh-email-form").onsubmit=async e=>{
 e.preventDefault();const b=$("#mh-send-link");b.disabled=true;$("#mh-email-status").textContent="Requesting a secure sign-in link…";
-try{const r=await client.auth.signInWithOtp({email:$("#mh-email").value.trim(),options:{shouldCreateUser:false,emailRedirectTo:new URL("management.html",location.href).href}});if(r.error)throw r.error;$("#mh-email-status").textContent="If the email belongs to an invited account, a sign-in link has been sent."}
+try{const r=await client.auth.signInWithOtp({email:$("#mh-email").value.trim(),options:{shouldCreateUser:false,emailRedirectTo:"https://jayccreationzz.github.io/unbound-frequency/management.html"}});if(r.error)throw r.error;$("#mh-email-status").textContent="If the email belongs to an invited account, a sign-in link has been sent."}
 catch(e){$("#mh-email-status").textContent="Sign-in failed: "+err(e)}finally{b.disabled=false}
 };
 $("#mh-logout").onclick=async()=>{await client?.auth.signOut();role=null;me=null;show("mh-login");alert("Signed out.")};
