@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 /* Unbound Frequency Management Hub — operational dark interface */
 :root{--mh-bg:#0c0a10;--mh-panel:#19131f;--mh-border:#5e426a;--mh-accent:#c27bdd;--mh-ink:#f7eff8;--mh-muted:#c6b7cb}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#2b1434 0,transparent 35%),var(--mh-bg);color:var(--mh-ink);font:15px/1.55 Arial,Helvetica,sans-serif}a{color:#e0acef}button,input,select,textarea{font:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #eed0f8;outline-offset:2px}
