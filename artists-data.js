@@ -283,6 +283,45 @@ window.UF_ARTISTS=[
           }
         ],
         "source": "https://music.amazon.com/albums/B0HTHHVW4H"
+      },
+      {
+        "title": "Fenrir Unbound",
+        "status": "published — artist catalogue verified; tracklist pending",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music artist catalogue",
+            "url": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
+          }
+        ],
+        "tracks": [],
+        "source": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
+      },
+      {
+        "title": "The Trials Of Midgard",
+        "status": "published — artist catalogue verified; tracklist pending",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music artist catalogue",
+            "url": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
+          }
+        ],
+        "tracks": [],
+        "source": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
+      },
+      {
+        "title": "Braids Of Gold",
+        "status": "published — artist catalogue verified; tracklist pending",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music artist catalogue",
+            "url": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
+          }
+        ],
+        "tracks": [],
+        "source": "https://music.amazon.com/artists/B0GZC2BPP6/sons-of-ragnarok"
       }
     ],
     "lore": "Every battle, oath and sacrifice belongs within a self-contained Norse saga. The music follows myth rather than replacing it.",
@@ -348,6 +387,32 @@ window.UF_ARTISTS=[
           }
         ],
         "source": "https://music.amazon.co.uk/albums/B0HTGYVMBD"
+      },
+      {
+        "title": "Damnation Spiral",
+        "status": "published — artist catalogue verified; tracklist pending",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music artist catalogue",
+            "url": "https://music.amazon.com/artists/B0GR1NQX1V/when-the-demons-call"
+          }
+        ],
+        "tracks": [],
+        "source": "https://music.amazon.com/artists/B0GR1NQX1V/when-the-demons-call"
+      },
+      {
+        "title": "Ashes In My Throat",
+        "status": "published — artist catalogue verified; tracklist pending",
+        "date": null,
+        "platforms": [
+          {
+            "platform": "Amazon Music artist catalogue",
+            "url": "https://music.amazon.com/artists/B0GR1NQX1V/when-the-demons-call"
+          }
+        ],
+        "tracks": [],
+        "source": "https://music.amazon.com/artists/B0GR1NQX1V/when-the-demons-call"
       }
     ],
     "lore": "Demonic imagery, inner conflict and the breaking world form this project's mythology.",
