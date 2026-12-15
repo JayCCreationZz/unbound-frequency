@@ -1,5 +1,24 @@
 # Unbound Frequency — Management Hall setup
 
+## Current live setup — 15 December 2026
+
+- **Supabase project created and healthy:** `pljvovvcfeacrncdhzev` (London `eu-west-2`).
+- **Database schema installed:** 6 tables, Row Level Security enabled on all, no anonymous SELECT or INSERT privileges.
+- **GitHub site connected:** `management-config.js` now contains the project URL and *publishable* key only (no secret credentials).
+- **Initial private planning catalogue imported:** 8 public artist identities and 17 publicly known release/project records. Release kinds are intentionally `other` pending classification. No private applicant information has been imported.
+- **Owner login pending:** Supabase Auth has no users and the staff role table is empty. No one can yet enter the private dashboard.
+
+**Next required owner setup:**
+1. Open [Authentication > Users](https://supabase.com/dashboard/project/pljvovvcfeacrncdhzev/auth/users) and invite the **exact email address you want to use as the label owner**. The application notification inbox does not automatically become the owner login.
+2. Under Authentication > URL Configuration, set Site URL to `https://jayccreationzz.github.io/unbound-frequency/` and permit `https://jayccreationzz.github.io/unbound-frequency/management.html` as a redirect URL.
+3. Once the invited user exists, add that exact Supabase Auth user's UUID to `public.uf_staff` with the role `owner` using the SQL command below. Do not grant owner based on an unverified or mistaken email address.
+4. Test sign-in and staff access on `management.html`; then test that nonstaff accounts cannot read any private records.
+
+The remaining sections document the architecture and provide instructions for future fresh deployments. **Do not run the schema again on this installed project** without reviewing the existing policies and audit triggers.
+
+---
+
+
 **Security status:** The public management interface is committed, but **the private backend is NOT ACTIVE** until you complete the steps below. GitHub Pages is static hosting and is not a secure store for sensitive records.
 
 ## 1. Create the private Supabase backend
