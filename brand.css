@@ -1,0 +1,52 @@
+/* UNBOUND FREQUENCY / SIGNAL BREAK — brand system 001
+   An angular monogram + fractured signal line, not off-the-shelf WordArt. */
+:root{--uf-ink:#09070d;--uf-purple:#b94de7;--uf-hot:#e4a5fb;--uf-ivory:#f7f0f7;--uf-dim:#a99caa}
+.brand{gap:12px;align-items:center}
+.brand .new-logo{width:49px;height:49px;object-fit:contain;filter:none;flex-shrink:0}
+.brand .brand-text{font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:20px;line-height:.9;font-weight:700;letter-spacing:.055em;color:#f4edf5}
+.brand .brand-text span:first-child{font-size:14px;letter-spacing:.21em;margin-bottom:5px;color:#cab7d0}
+.brand .brand-text i{font-style:normal;color:#ba68d4}
+header{border-bottom:1px solid #573263;box-shadow:0 7px 35px #05030780}
+.hero-v2{background:radial-gradient(ellipse at 86% 22%,#352041 0,transparent 32%),linear-gradient(140deg,#09080c 12%,#150e1a 70%,#09070c);border-bottom:1px solid #7c498e}
+.hero-v2::before{inset:0;background:linear-gradient(90deg,#e59dff06 1px,transparent 1px),linear-gradient(0deg,#e59dff05 1px,transparent 1px);background-size:82px 82px;opacity:.33}
+.hero-v2 .hero-frame{grid-template-columns:minmax(0,1.43fr) minmax(315px,.76fr);gap:clamp(35px,5.3vw,75px);min-height:640px}
+.new-overline{font-size:10px;letter-spacing:.18em;font-weight:700;color:#d4b7df}
+.new-diamond{background:#d959f5;box-shadow:0 0 13px #b737e3}
+.new-edition{color:#816a8a}
+.hero-v2 h1.signal-wordmark{display:block;max-width:820px;margin:30px 0 28px;font-family:Impact,'Arial Narrow',Arial,sans-serif;line-height:.79;letter-spacing:.015em;text-shadow:none}
+.hero-v2 .signal-wordmark .wordmark-top,.hero-v2 .signal-wordmark .wordmark-bottom{display:block;color:#f5f0f5;font-weight:900;text-transform:uppercase}
+.hero-v2 .signal-wordmark .wordmark-top{font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:clamp(55px,6.2vw,94px);letter-spacing:.105em;position:relative}
+.hero-v2 .signal-wordmark .wordmark-bottom{position:relative;isolation:isolate;margin-top:13px;font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:clamp(60px,7.35vw,115px);letter-spacing:-.005em;color:#f5f0f6}
+.hero-v2 .signal-wordmark .wordmark-bottom::after{content:'';position:absolute;left:1%;right:1%;top:51%;height:3px;background:linear-gradient(90deg,#7f39ae,#d88af6,#8240a9);opacity:.95;z-index:2;clip-path:polygon(0 0,33% 0,34% 100%,43% 100%,44% 0,100% 0,100% 100%,0 100%)}
+.wordmark-divider{display:inline-block;color:#c24ceb;font-weight:500;margin-left:.2em;transform:skewX(-12deg)}
+.wordmark-pulse{position:absolute;right:-24px;top:0;bottom:0;width:10px;background:#c03bf5;clip-path:polygon(0 0,100% 0,100% 39%,0 55%);opacity:.8}
+.hero-v2 .new-declaration{font-family:Arial,Helvetica,sans-serif;font-size:clamp(15px,1.65vw,21px);font-weight:800;line-height:1.5;letter-spacing:.16em;color:#f1e9f2;margin:0 0 19px;text-transform:uppercase}
+.hero-v2 .new-declaration em{font-style:normal;color:#d18de6;letter-spacing:.1em;font-weight:700}
+.hero-v2 .new-summary{border-left:3px solid #a64cc8;padding-left:19px;max-width:520px;font-size:14px;line-height:1.8;margin:0 0 30px}
+.hero-v2 .hero-micro{border-top:1px solid #57435f;padding-top:17px;max-width:540px;margin-top:43px}
+.hero-v2 .hero-micro span:first-child{color:#d6a0e7;font-weight:800}
+.hero-gallery{border:1px solid #71437d;background:#110d16;box-shadow:11px 11px 0 #7f3a9633,22px 22px 0 #050508}
+.gallery-label{background:#190f20;color:#ead8f0}
+.gallery-art img{filter:contrast(1.07)}
+.gallery-strip img{filter:saturate(.85) contrast(1.08)}
+.gallery-bottom strong{font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:23px;letter-spacing:.02em;font-weight:700}
+.gallery-bottom span{color:#ba9bc5}
+.hero-frequency{border-color:#7b4c8c}
+.about{position:relative;background:linear-gradient(120deg,#120f16,#22112b 55%,#0d0b12)}
+.about h2.manifesto-head{font-family:Impact,'Arial Narrow',Arial,sans-serif;font-size:clamp(60px,6.3vw,102px);line-height:.86;font-weight:900;letter-spacing:.018em;color:#f7f0f7;text-transform:uppercase}
+.about h2.manifesto-head span{color:#d0a0e1}
+.about .manifesto-period{color:#8e3cba!important}
+.about .small{letter-spacing:.2em;color:#c079df}
+.brand-exhibit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:470px;padding:38px;border:1px solid #754387;border-radius:2px;background:repeating-linear-gradient(90deg,#c46ae108 0,#c46ae108 1px,transparent 1px,transparent 45px),radial-gradient(ellipse at 50% 42%,#4c2066,#0e0a14 72%);overflow:hidden}
+.brand-exhibit::after{content:'';position:absolute;inset:14px;border:1px solid #9852b433;pointer-events:none}
+.brand-exhibit img{width:min(75%,270px);height:auto;filter:drop-shadow(0 15px 38px #0704099c)}
+.brand-exhibit-index{align-self:flex-start;font-size:10px;color:#d4a0e8;letter-spacing:.2em;z-index:1}
+.brand-exhibit-caption{align-self:stretch;display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:12px;border-top:1px solid #795286;padding-top:16px;font-size:11px;letter-spacing:.1em;z-index:1}
+.brand-exhibit-caption strong{color:#f8ecf8}
+.brand-exhibit-caption span{color:#b88ac7;text-align:right}
+.brand-exhibit-corner{font-size:9px;letter-spacing:.18em;color:#806f89;align-self:flex-end;z-index:1}
+.footer-brand{font-family:Impact,'Arial Narrow',Arial,sans-serif!important;letter-spacing:.11em!important;font-size:29px}
+@media(max-width:1060px){.hero-v2 .hero-frame{grid-template-columns:minmax(0,1.4fr) minmax(270px,.7fr);gap:24px}.hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(49px,6.4vw,74px)}.hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(49px,7.1vw,82px)}}
+@media(max-width:790px){.hero-v2 .hero-frame{display:block;min-height:0;padding-top:70px;padding-bottom:70px}.hero-gallery{max-width:480px;margin:65px auto 0}.hero-v2 h1.signal-wordmark{max-width:700px}.hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(57px,10.5vw,84px)}.hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(55px,11.2vw,91px)}.brand-exhibit{min-height:370px}}
+@media(max-width:510px){.hero-v2 .signal-wordmark .wordmark-top{font-size:clamp(43px,10vw,58px)}.hero-v2 .signal-wordmark .wordmark-bottom{font-size:clamp(40px,10.2vw,60px)}.wordmark-pulse{right:-11px;width:5px}.hero-v2 .new-declaration{font-size:14px}.brand-exhibit{padding:22px;min-height:310px}.brand-exhibit-caption{font-size:9px}.hero-v2 .hero-micro{flex-wrap:wrap;gap:8px}.hero-v2 .hero-micro span+span{padding-left:10px}}
+@media(prefers-reduced-motion:reduce){.hero-v2 .signal-wordmark .wordmark-bottom::after{animation:none}}
