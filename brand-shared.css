@@ -9,3 +9,8 @@ body{background-color:#0b0810}
 header{border-bottom:1px solid #714086}
 button, a{ -webkit-tap-highlight-color:transparent }
 @media(max-width:430px){.uf-mini-brand img{width:37px;height:37px}.uf-mini-brand .uf-mini-type .uf-last{font-size:16px}.uf-mini-brand .uf-mini-type .uf-first{font-size:11px}}
+
+/* Match the horror-brush identity used on the main label masthead. */
+@font-face{font-family:"UF Horror Brush";src:url("https://raw.githubusercontent.com/googlefonts/road-rage/master/fonts/ttf/RoadRage-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+.uf-mini-brand .uf-mini-type .uf-last{font-family:"UF Horror Brush",Impact,"Arial Narrow",sans-serif!important;font-size:27px!important;font-weight:400!important;letter-spacing:.045em!important;line-height:.9}
+@media(max-width:430px){.uf-mini-brand .uf-mini-type .uf-last{font-size:22px!important}}
