@@ -1,0 +1,11 @@
+/* Shared Unbound Frequency identity across secondary pages */
+.uf-mini-brand{display:inline-flex!important;gap:12px!important;align-items:center!important;text-decoration:none!important;line-height:1!important}
+.uf-mini-brand img{width:44px;height:44px;object-fit:contain;flex:none}
+.uf-mini-brand .uf-mini-type{display:flex;flex-direction:column;gap:4px;color:#f7f0f8;font:900 21px/.9 Impact,'Arial Narrow',Arial,sans-serif;letter-spacing:.045em}
+.uf-mini-brand .uf-mini-type .uf-first{font-size:13px;letter-spacing:.2em;color:#c8a5d5}
+.uf-mini-brand .uf-mini-type .uf-last{font-size:19px;letter-spacing:.04em;color:#f5edf6}
+.uf-mini-brand .uf-mini-type b{color:#b752df}
+body{background-color:#0b0810}
+header{border-bottom:1px solid #714086}
+button, a{ -webkit-tap-highlight-color:transparent }
+@media(max-width:430px){.uf-mini-brand img{width:37px;height:37px}.uf-mini-brand .uf-mini-type .uf-last{font-size:16px}.uf-mini-brand .uf-mini-type .uf-first{font-size:11px}}
