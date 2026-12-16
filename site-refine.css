@@ -1,0 +1,90 @@
+/* Phase 1 refinement — keeps UF horror-brush headers while restoring readable long-form text. */
+html body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:16px!important;line-height:1.65!important}
+html body p,html body li,html body blockquote,html body small,
+html body .uf-note,html body .uf-bio,html body .new-summary,
+html body .section-sub,html body .section-intro,
+html body .dialog-panel p,html body .dialog-panel #dialogBiography,
+html body .feature p,html body .about p,html body .side p,html body .side li,
+html body .uf-card p,html body .uf-head p,html body .uf-row small,
+html body .uf-radio-filter-label,html body .uf-release-facts,
+html body .uf-release-body .uf-kicker,
+html body .uf-footer,html body .uf-footer a,
+html body .uf-listening-section .uf-note{
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:clamp(14px,1.3vw,17px)!important;line-height:1.7!important;letter-spacing:normal!important
+}
+html body label,html body input,html body textarea,html body select,html body option,
+html body .uf-card .uf-release-facts span,
+html body .uf-listening-controls button{
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:clamp(15px,1.4vw,17px)!important;line-height:1.35!important;
+}
+html body input,html body select,html body textarea{min-height:48px!important}
+html body h1,html body h2,html body h3,html body h4,
+html body .section-title,html body .artist-name,html body .signal-wordmark,
+html body .uf-brand,html body .footer-brand,html body .brand-text,
+html body .feature h3{font-family:"UF Horror Brush",Impact,"Arial Narrow",sans-serif!important}
+html body .uf-head h1{font-size:clamp(54px,8vw,104px)!important}
+html body .uf-section h2{font-size:clamp(34px,4vw,52px)!important}
+html body .uf-release-card h3{font-size:clamp(29px,3vw,42px)!important}
+html body button,html body .uf-action,html body a.btn,html body .btn{
+ min-height:44px!important
+}
+html body .uf-action{
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:13px!important;line-height:1.35!important;letter-spacing:.035em!important
+}
+html body .uf-release-card .uf-actions{align-items:stretch}
+html body .uf-release-card .uf-actions a{max-width:100%;text-align:center}
+html body .uf-radio-intro{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,.75fr);gap:24px;align-items:center;margin-bottom:24px}
+html body .uf-radio-intro p{max-width:690px}
+html body #uf-spectrum{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:5/1;border:1px solid #765081;background:#100a16}
+html body .uf-listening-controls{display:grid;grid-template-columns:minmax(170px,.9fr) minmax(0,2fr);gap:20px;align-items:end;margin-bottom:18px}
+html body .uf-field label{display:block;margin-bottom:9px;font-weight:700}
+html body #uf-search-releases{display:block;width:100%;min-width:0;background:#0f0c15;border:1px solid #936ca4;color:#fff;padding:11px 14px;border-radius:3px}
+html body .uf-radio-filter-label{font-weight:700;margin-bottom:7px}
+html body .uf-release-card{display:grid;grid-template-columns:145px minmax(0,1fr);gap:17px;padding:16px}
+html body .uf-release-cover img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+html body .uf-release-body{min-width:0}
+html body .uf-release-body .uf-kicker{color:#dcafe9;text-transform:uppercase}
+html body .uf-release-facts{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+html body .uf-release-facts span{display:inline-flex;border:1px solid #6d4a7b;border-radius:20px;background:#25162d;padding:4px 9px}
+html body .uf-release-body .uf-actions{gap:8px}
+html body .uf-release-body .uf-actions .uf-action{flex:1 1 180px;padding:10px}
+html body .uf-art-pending{display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:center;width:100%;aspect-ratio:1;background:radial-gradient(circle,#442650,#100b18);color:#e9c2f2;border:1px solid #785386;text-align:center;padding:12px}
+html body .uf-art-pending strong{font-size:18px}
+html body .uf-art-pending span{font-family:system-ui,sans-serif!important;font-size:11px}
+html body .uf-release-body h3{line-height:1.06!important;overflow-wrap:anywhere}
+html body .uf-top nav a{font-size:17px!important;min-height:40px;display:inline-flex;align-items:center}
+html body .uf-top .uf-wrap{gap:13px}
+html body .uf-radio-note{margin-top:25px}
+html body .uf-nav-toggle{display:none;align-items:center;gap:9px;justify-content:center;padding:10px 16px;background:#24172c;border:1px solid #9a6aaf;color:#fff;border-radius:3px;cursor:pointer;min-height:44px;font-family:system-ui,sans-serif!important;font-size:15px!important;letter-spacing:.01em!important}
+html body .uf-nav-toggle:focus-visible{outline:3px solid #f0cafa;outline-offset:3px}
+@media(max-width:990px){
+ html body .uf-radio-intro{grid-template-columns:1fr}
+ html body #uf-spectrum{max-width:650px}
+ html body .uf-listening-controls{grid-template-columns:1fr}
+ html body .uf-nav-enhanced{position:relative}
+ html body .uf-nav-enhanced .uf-nav-toggle{display:inline-flex}
+ html body .uf-nav-enhanced nav{display:none!important;position:absolute;top:calc(100% - 1px);left:0;right:0;background:#170e1ef7;padding:12px 18px 20px;border-bottom:1px solid #81528d;box-shadow:0 15px 26px #070409af;max-height:calc(100dvh - 75px);overflow-y:auto;z-index:50;flex-direction:column!important;gap:0!important;align-items:stretch!important}
+ html body .uf-nav-enhanced.uf-nav-open nav{display:flex!important}
+ html body .uf-nav-enhanced nav a{display:block!important;padding:12px!important;min-height:44px;font-family:system-ui,sans-serif!important;font-size:16px!important;line-height:1.35!important;border-bottom:1px solid #46304e}
+ html body .uf-nav-enhanced .uf-wrap,html body .uf-nav-enhanced .container{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap}
+}
+@media(max-width:700px){
+ html body .uf-grid.two{grid-template-columns:1fr}
+ html body .uf-release-card{grid-template-columns:108px minmax(0,1fr);gap:12px}
+ html body .uf-release-card .uf-release-cover{margin:0}
+ html body .uf-release-card h3{font-size:clamp(27px,6vw,39px)!important}
+ html body .uf-wrap{width:calc(100% - 28px)}
+ html body .uf-head{padding:38px 0 25px}
+ html body .uf-section{padding:30px 0}
+ html body .uf-footer .uf-wrap{flex-direction:column}
+}
+@media(max-width:450px){
+ html body .uf-release-card{display:flex;flex-direction:column}
+ html body .uf-release-cover{width:min(100%,240px)}
+ html body .uf-release-body .uf-actions{flex-direction:column}
+ html body .uf-release-body .uf-actions a{flex:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
