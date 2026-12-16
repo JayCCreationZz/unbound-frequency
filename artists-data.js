@@ -12,8 +12,12 @@ window.UF_ARTISTS=[
       {
         "title": "Ashcroft: The Ward 9 Files",
         "status": "officially released — storefront verified",
-        "date": null,
+        "date": "2026-11-10",
         "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theblackwoodinstitute/ashcroft-the-ward-9-files"
+          },
           {
             "platform": "Amazon Music",
             "url": "https://music.amazon.ca/tracks/B0HQ27V2YB"
@@ -51,7 +55,7 @@ window.UF_ARTISTS=[
             "duration": "05:52"
           }
         ],
-        "source": "https://music.amazon.ca/tracks/B0HQ27V2YB"
+        "source": "https://distrokid.com/hyperfollow/theblackwoodinstitute/ashcroft-the-ward-9-files"
       },
       {
         "title": "Ashcroft: The Haunting",
@@ -64,6 +68,32 @@ window.UF_ARTISTS=[
         "status": "reported release — metadata pending",
         "date": null,
         "platforms": []
+      },
+      {
+        "title": "The Hollow Saint",
+        "status": "published — DistroKid HyperFollow page verified; tracklist pending",
+        "date": null,
+        "tracks": [],
+        "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theblackwoodinstitute/the-hollow-saint"
+          }
+        ],
+        "source": "https://distrokid.com/hyperfollow/theblackwoodinstitute/the-hollow-saint"
+      },
+      {
+        "title": "The Blackwood Manor Tapes",
+        "status": "published — DistroKid HyperFollow page verified; tracklist pending",
+        "date": null,
+        "tracks": [],
+        "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theblackwoodinstitute/the-blackwood-manor-tapes"
+          }
+        ],
+        "source": "https://distrokid.com/hyperfollow/theblackwoodinstitute/the-blackwood-manor-tapes"
       }
     ],
     "lore": "The failed ritual at Blackwood Manor altered memories and released an intelligent presence. The Institute follows the evidence through Unit 7's fractured case files.",
@@ -213,6 +243,45 @@ window.UF_ARTISTS=[
           }
         ],
         "source": "https://music.amazon.com/albums/B0HTG8BFM9"
+      },
+      {
+        "title": "No Refunds For The Dead",
+        "status": "published — DistroKid HyperFollow page verified; tracklist pending",
+        "date": null,
+        "tracks": [],
+        "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead"
+          }
+        ],
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead"
+      },
+      {
+        "title": "The Seventh Curtain",
+        "status": "published — DistroKid HyperFollow page verified; tracklist pending",
+        "date": null,
+        "tracks": [],
+        "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle"
+          }
+        ],
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle"
+      },
+      {
+        "title": "The Audience Is Missing",
+        "status": "published — DistroKid HyperFollow page verified; tracklist pending",
+        "date": null,
+        "tracks": [],
+        "platforms": [
+          {
+            "platform": "DistroKid HyperFollow",
+            "url": "https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing"
+          }
+        ],
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing"
       }
     ],
     "lore": "Enter the Hollowgrin Carnival. Behind the warped calliope, crooked circus organ and manic laughter are attractions that hide a darker truth.",
