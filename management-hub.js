@@ -113,6 +113,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(settings.url)||!/^(sb_publishable_|eyJ)/.test(settings.key)){show("mh-setup");return}
 if(!window.supabase?.createClient){$("#mh-setup-detail").textContent="Supabase library could not be loaded.";show("mh-setup");return}
 client=window.supabase.createClient(settings.url,settings.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-client.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){role=null;me=null;show("mh-login")}});
+client.auth.onAuthStateChange(event=>{
+ if(event==="SIGNED_OUT"){role=null;me=null;show("mh-login");return}
+ // Supabase may finish processing a redirected magic-link session after page initialization.
+ // Defer role lookup until the auth callback has completed to avoid Auth client deadlocks.
+ if(event==="SIGNED_IN"&&role===null)window.setTimeout(()=>{void verifySession()},0);
+});
+const callbackError=new URLSearchParams(location.search).get("error_description")||new URLSearchParams(location.hash.slice(1)).get("error_description");
+if(callbackError)alert("Sign-in link could not be completed: "+callbackError,"error");
 await verifySession();
 })();
