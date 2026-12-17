@@ -101,10 +101,13 @@ role=r.data.role;$("#mh-user").textContent=me.email||"Staff account";$("#mh-role
 try{await load()}catch(e){alert("Could not read the secure database: "+err(e),"error")}
 }
 $("#mh-email-form").onsubmit=async e=>{
-e.preventDefault();const b=$("#mh-send-link");b.disabled=true;$("#mh-email-status").textContent="Requesting a secure sign-in link…";
+e.preventDefault();const b=$("#mh-send-link");b.disabled=true;$("#mh-email-status").textContent="Checking for an existing secure session…";
+try{const current=await client.auth.getUser();if(current.data?.user){await verifySession();b.disabled=false;return}}catch(_ignored){}
+$("#mh-email-status").textContent="Requesting a secure sign-in link…";
 try{const r=await client.auth.signInWithOtp({email:$("#mh-email").value.trim(),options:{shouldCreateUser:false,emailRedirectTo:"https://jayccreationzz.github.io/unbound-frequency/management.html"}});if(r.error)throw r.error;$("#mh-email-status").textContent="If the email belongs to an invited account, a sign-in link has been sent."}
-catch(e){const message=err(e);$("#mh-email-status").textContent=/rate limit|too many requests|429/i.test(message)?"Supabase has temporarily limited sign-in emails. Avoid repeated requests. Check Authentication → URL Configuration before requesting another link.": "Sign-in failed: "+message}finally{b.disabled=false}
+catch(e){const message=err(e);$("#mh-email-status").textContent=/rate limit|too many requests|429/i.test(message)?"Supabase has temporarily limited outgoing sign-in emails. Please do not repeatedly request links. Use “Check existing sign-in” if you have opened a valid link.": "Sign-in failed: "+message}finally{b.disabled=false}
 };
+$("#mh-check-session").onclick=async()=>{const b=$("#mh-check-session");b.disabled=true;$("#mh-email-status").textContent="Checking your current browser session…";try{await verifySession();if(!me)$("#mh-email-status").textContent="No active session in this browser. Open the newest sign-in email here, then check again."}catch(e){$("#mh-email-status").textContent="Session check failed: "+err(e)}finally{b.disabled=false}};
 $("#mh-logout").onclick=async()=>{await client?.auth.signOut();role=null;me=null;show("mh-login");alert("Signed out.")};
 $("#mh-retry").onclick=verifySession;
 $("#mh-tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.tab==="audit"&&role!=="owner")return;tab=b.dataset.tab;draw()};
