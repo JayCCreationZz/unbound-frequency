@@ -300,7 +300,7 @@ window.UF_ARTISTS=[
     "name": "Sons of Ragnarok",
     "genre": "Viking Heavy Metal",
     "status": "official",
-    "art": null,
+    "art": "./assets/sons-of-ragnarok.webp",
     "identity": "Norse sagas",
     "members": "War drums · Heavy guitars",
     "catalog": [
