@@ -1,58 +1,57 @@
-# Unbound Frequency — Phase 1 Verification & Asset Register
+# Unbound Frequency — Phase 1 Refine: implementation & verification
 
-Last checked: **16 December 2026**. This audit describes what was independently checked and what still needs official source material. It does not certify that the label's complete DistroKid catalogue has been imported.
+Last updated: **17 December 2026**. Scope: unified listening, mobile readability/navigation, artwork and discography validation, and private staff authentication.
 
-## Existing artist roster — preserved
+## Status summary
 
-| Artist | Status | Repository art |
-| --- | --- | --- |
-| The Blackwood Institute | Official | `assets/the-blackwood-institute.webp` |
-| The Unclaimed Show | Official | `assets/the-unclaimed-show.webp` |
-| Sons of Ragnarok | Official | **Missing approved original.** `assets/sons-of-ragnarok.webp` not in repository. |
-| When The Demons Call | Official | `assets/when-the-demons-call.webp` |
-| Saint Monroe | Development | `assets/saint-monroe.webp` |
-| Necrostatic | Development | `assets/necrostatic.webp` |
-| Punjab Di Garj | Development | `assets/punjab-di-garj.webp` |
-| The Gallows Saints | Development | `assets/the-gallows-saints.webp` |
+- All **eight** public artist identities, their biographies and separate lore universes remain intact.
+- All **eight artist artwork files** exist in `assets/`, including `assets/sons-of-ragnarok.webp` (188,438 bytes). File presence was confirmed through GitHub; a visually approved **album-specific** cover cannot be inferred from an artist image.
+- Public `artists-data.js` retains the original released/developing artist status distinction. Necrostatic's Malachar → Kriminal and Mortessa → Deliria remain two people.
+- `radio.html` is the canonical listening page; `listen.html` redirects to it. The old visualiser remains as `listen-legacy.html`.
+- Radio supports artist filters, title search, verified HyperFollow links, release-specific streaming services where known and clearly labelled artist artwork. Full recordings are never hosted in GitHub.
+- Site-wide readable body styles preserve the horror display identity; responsive navigation is attached to shared artist, Radio and feature headers, while the homepage retains its existing menu.
 
-All seven present images were confirmed in the GitHub repository tree; no files were replaced or restyled during this phase. The missing Sons of Ragnarok artwork must be the **previously approved original**, not a generated replacement or an unapproved alternative. Existing cards show an explicit pending message instead of pretending substitute art is official. Upload the approved image to `assets/sons-of-ragnarok.webp` and change the corresponding `art` field in `artists-data.js` only after the uploaded file exists.
+## Confirmed public HyperFollow destinations
 
-## Verified DistroKid HyperFollow pages
-
-| Artist | Release | Page |
-| --- | --- | --- |
-| The Blackwood Institute | The Hollow Saint | https://distrokid.com/hyperfollow/theblackwoodinstitute/the-hollow-saint |
+| Artist | Title | Link |
+|---|---|---|
 | The Blackwood Institute | Ashcroft: The Ward 9 Files | https://distrokid.com/hyperfollow/theblackwoodinstitute/ashcroft-the-ward-9-files |
+| The Blackwood Institute | The Hollow Saint | https://distrokid.com/hyperfollow/theblackwoodinstitute/the-hollow-saint |
 | The Blackwood Institute | The Blackwood Manor Tapes | https://distrokid.com/hyperfollow/theblackwoodinstitute/the-blackwood-manor-tapes |
-| The Unclaimed Show | No Refunds For The Dead | https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead |
 | The Unclaimed Show | The Seventh Curtain | https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle |
+| The Unclaimed Show | No Refunds For The Dead | https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead |
 | The Unclaimed Show | The Audience Is Missing | https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing |
 
-The public page title and artist matched in each case. The **Seventh Curtain** public URL uses `the-seventh-circle`; this is intentional and was checked against the displayed page title. DistroKid HyperFollow can contain previews and outbound streaming links; it is not a generic full-album embed API.
+The **Seventh Curtain** URL has the older `the-seventh-circle` slug; the actual public page title was checked before retaining it. No URLs were inferred for Sons of Ragnarok or When The Demons Call.
 
-The DistroKid page for **Ashcroft: The Ward 9 Files** states **10 November 2026**. Other release dates were not inferred from URL slugs.
+## Additional storefront facts verified
 
-## Current catalogue completeness
+| Artist | Release | Listed release date | Track count | Verification |
+|---|---|---|---:|---|
+| The Blackwood Institute | Ashcroft: The Ward 9 Files | 2026-11-10 | 6 | https://music.apple.com/us/album/ashcroft-the-ward-9-files/6829570874 |
+| The Unclaimed Show | The Seventh Curtain | 2026-10-31 | 14 | https://music.apple.com/us/album/the-seventh-curtain/6828997613 |
+| The Unclaimed Show | No Refunds For The Dead | 2026-10-29 | 6 | https://music.apple.com/us/album/no-refunds-for-the-dead/6828253982 |
+| The Unclaimed Show | The Audience Is Missing | 2026-11-12 | 6 | https://music.apple.com/us/album/the-audience-is-missing/6829555975 |
 
-- **Eight** artists remain in `window.UF_ARTISTS`.
-- **Twenty-two** artist catalogue entries after merging five newly verified DistroKid-only titles; one previously known title received its DistroKid link.
-- **Five** existing releases have track-by-track listings in the website data, comprising **39** previously storefront-verified tracks. Those tracks were retained, not recreated.
-- Releases without full track metadata are explicitly labelled as pending; no fabricated tracklists, release dates or pre-save links.
-- Songs by Sons of Ragnarok and When The Demons Call retain their existing Amazon Music discovery links; **no matching HyperFollow release page was independently identified** during this phase.
-- The Supabase private management database was reconciled to the 22 public catalogue records without importing private applicant data or overwriting private artist notes.
+These Apple Music pages establish **storefront track counts**, not a verified list of all individual song titles. The existing five track-by-track catalogue entries (39 named tracks in site data) remain intact. Date additions only apply where an official page supported the value. A complete all-artist DistroKid release/track master remains **unverified** without owner-side catalogue access.
 
-### Verification limitations and follow-ups
+### Artwork status
 
-The complete release list requires reviewing the owner's DistroKid **My Music / HyperFollow dashboard**. Public search results are not a reliable exhaustive catalogue, particularly for recent or hidden releases. To finish the original-asset and full-discography objective, supply the previously approved Sons of Ragnarok cover file and review the full artist-by-artist DistroKid listings.
+Artist images are shared as artist artwork across public release cards until distinct, approved album covers are available. Cards explicitly state this. The existence of an artist image **must not** be interpreted as approval of the album-specific cover. No images were generated or silently swapped during Phase 1.
 
-## Canon and preservation rules
+## Supabase management and security
 
-Keep all eight music universes separate; no crossovers. Necrostatic's Malachar → Kriminal and Mortessa → Deliria are transformations of **two** band members, not extra people. The Gallows Saints motto remains *Four names. Four souls. Not for sale.* Do not rewrite user-approved artist artwork, identities or biographies to make entries look complete.
+Private project: `pljvovvcfeacrncdhzev` (London region). The verified owner membership is attached to `jackthomasperks@gmail.com`. All six operational tables have RLS, and anonymous data access remains revoked.
 
-## Listening and mobile behaviour
+- Management Hall uses `signInWithOtp` with explicit redirect URL `https://jayccreationzz.github.io/unbound-frequency/management.html`.
+- The latest Management Hall revision adds **Check existing sign-in** so owners can retry session verification without requesting another email.
+- It provides clearer handling for Supabase email rate limits; no secret keys are shipped to GitHub.
+- A database membership check does **not** prove a complete browser sign-in. End-to-end verification still requires the owner to open a valid magic link in the same browser and see the dashboard.
 
-- The canonical listening URL is `radio.html`; old `listen.html` redirects there.
-- The original experimental listening code is preserved in `listen-legacy.html` for archival/reference purposes.
-- Released artist pages deep-link to `radio.html?artist=<slug>#distrokid-stations`.
-- The site has mobile navigation on the shared `uf-top` pages, while the homepage retains its existing independent menu.
-- Horror-brush display typography is preserved for headings and artist identity; explanatory prose, form labels and track details are tuned for readability.
+## Tests and remaining checks
+
+Source-level JavaScript syntax, repository presence, asset names, documented streaming links, Supabase RLS/ownership and Pages deployment can be checked automatically. True browser interaction, email delivery, device rendering and complete catalogue matching require additional access/testing.
+
+Supabase security advisor may flag **Leaked Password Protection Disabled**: see https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection. Authentication settings are not editable through this project's currently available Supabase connector; configure this manually where appropriate.
+
+No credentials, unpublished recordings, private application submissions or owner notes have been added to this public repository.
