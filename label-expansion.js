@@ -12,9 +12,9 @@ const artistLink=a=>'artists/'+a.slug+'.html';
 const releaseRows=a=>a.catalog.length?a.catalog.map(r=>{
  const verified=Array.isArray(r.tracks)&&r.tracks.length>0;
  const date=r.date?new Date(r.date+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"Date not confirmed";
- const tracks=verified?'<ol class="uf-tracklist">'+r.tracks.map(t=>'<li><span>'+esc(t.title)+'</span><time>'+esc(t.duration||"")+'</time></li>').join('')+'</ol>':'<p class="uf-muted">Complete tracklist has not yet been verified.</p>';
+ const tracks=verified?'<ol class="uf-tracklist">'+r.tracks.map(t=>'<li><span>'+esc(t.title)+'</span><time>'+esc(t.duration||"")+'</time></li>').join('')+'</ol>':'<p class="uf-muted">'+(Number.isInteger(r.storefrontTrackCount)?r.storefrontTrackCount+" tracks listed by the streaming storefront; individual song titles have not yet been independently verified.":"Complete tracklist has not yet been verified.")+'</p>';
  const links=(r.platforms||[]).map(p=>'<a class="uf-action alt" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Listen on '+esc(p.platform)+' ↗</a>').join('');
- return '<details class="uf-accordion uf-album"><summary><strong>'+esc(r.title)+'</strong><span>'+esc(a.name)+' · '+date+' · '+(verified?r.tracks.length+" confirmed tracks":esc(r.status))+'</span></summary><div>'+tracks+(links?'<div class="uf-actions">'+links+'</div>':'')+'</div></details>';
+ return '<details class="uf-accordion uf-album"><summary><strong>'+esc(r.title)+'</strong><span>'+esc(a.name)+' · '+date+' · '+(verified?r.tracks.length+" named tracks":Number.isInteger(r.storefrontTrackCount)?r.storefrontTrackCount+" tracks at storefront · titles pending":esc(r.status))+'</span></summary><div>'+tracks+(links?'<div class="uf-actions">'+links+'</div>':'')+'</div></details>';
 }).join(''):'<p class="uf-muted">No fully verified discography available yet.</p>';
 const dossier=(a)=>'<details class="uf-accordion"><summary>'+esc(a.name)+' — Universe archive</summary><div><strong>'+esc(a.identity)+'</strong><p>'+esc(a.lore)+'</p><p>'+esc(a.members)+'</p><a href="'+artistLink(a)+'">Open full artist dossier ↗</a></div></details>';
 function artist(){
