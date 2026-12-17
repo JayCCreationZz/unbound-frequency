@@ -21,6 +21,14 @@ window.UF_ARTISTS=[
           {
             "platform": "Amazon Music",
             "url": "https://music.amazon.ca/tracks/B0HQ27V2YB"
+          },
+          {
+            "platform": "Apple Music",
+            "url": "https://music.apple.com/us/album/ashcroft-the-ward-9-files/6829570874"
+          },
+          {
+            "platform": "Spotify",
+            "url": "https://open.spotify.com/album/0BNWrWN9tM3CqIsK77Sdj0"
           }
         ],
         "tracks": [
@@ -55,7 +63,9 @@ window.UF_ARTISTS=[
             "duration": "05:52"
           }
         ],
-        "source": "https://distrokid.com/hyperfollow/theblackwoodinstitute/ashcroft-the-ward-9-files"
+        "source": "https://distrokid.com/hyperfollow/theblackwoodinstitute/ashcroft-the-ward-9-files",
+        "storefrontTrackCount": 6,
+        "verification": "Apple Music listing; DistroKid HyperFollow; tracklist present"
       },
       {
         "title": "Ashcroft: The Haunting",
@@ -247,41 +257,59 @@ window.UF_ARTISTS=[
       {
         "title": "No Refunds For The Dead",
         "status": "published — DistroKid HyperFollow page verified; tracklist pending",
-        "date": null,
+        "date": "2026-10-29",
         "tracks": [],
         "platforms": [
           {
             "platform": "DistroKid HyperFollow",
             "url": "https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead"
+          },
+          {
+            "platform": "Apple Music",
+            "url": "https://music.apple.com/us/album/no-refunds-for-the-dead/6828253982"
           }
         ],
-        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead"
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/no-refunds-for-the-dead",
+        "storefrontTrackCount": 6,
+        "verification": "Apple Music listing; DistroKid HyperFollow; individual track titles pending"
       },
       {
         "title": "The Seventh Curtain",
         "status": "published — DistroKid HyperFollow page verified; tracklist pending",
-        "date": null,
+        "date": "2026-10-31",
         "tracks": [],
         "platforms": [
           {
             "platform": "DistroKid HyperFollow",
             "url": "https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle"
+          },
+          {
+            "platform": "Apple Music",
+            "url": "https://music.apple.com/us/album/the-seventh-curtain/6828997613"
           }
         ],
-        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle"
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-seventh-circle",
+        "storefrontTrackCount": 14,
+        "verification": "Apple Music listing; DistroKid HyperFollow; individual track titles pending"
       },
       {
         "title": "The Audience Is Missing",
         "status": "published — DistroKid HyperFollow page verified; tracklist pending",
-        "date": null,
+        "date": "2026-11-12",
         "tracks": [],
         "platforms": [
           {
             "platform": "DistroKid HyperFollow",
             "url": "https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing"
+          },
+          {
+            "platform": "Apple Music",
+            "url": "https://music.apple.com/us/album/the-audience-is-missing/6829555975"
           }
         ],
-        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing"
+        "source": "https://distrokid.com/hyperfollow/theunclaimedshow/the-audience-is-missing",
+        "storefrontTrackCount": 6,
+        "verification": "Apple Music listing; DistroKid HyperFollow; individual track titles pending"
       }
     ],
     "lore": "Enter the Hollowgrin Carnival. Behind the warped calliope, crooked circus organ and manic laughter are attractions that hide a darker truth.",
