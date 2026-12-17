@@ -92,11 +92,11 @@ const rows=src.map(a=>({slug:a.slug,name:a.name,genre:a.genre,status:a.status===
 const r=await client.from(T.artists).upsert(rows,{onConflict:"slug"});if(r.error)return alert(r.error.message,"error");await load();alert("Eight artists imported.");
 }
 async function verifySession(){
-const auth=await client.auth.getUser();if(auth.error||!auth.data?.user){show("mh-login");return}
+const auth=await client.auth.getUser();if(auth.error||!auth.data?.user){me=null;role=null;show("mh-login");return}
 me=auth.data.user;
 const r=await client.from("uf_staff").select("role").eq("user_id",me.id).maybeSingle();
 if(r.error){$("#mh-denied-message").textContent="Role verification error: "+r.error.message;show("mh-denied");return}
-if(!r.data){$("#mh-denied-message").textContent="This account is not on the authorised staff list. Ask the owner to add its Supabase Auth user ID.";show("mh-denied");return}
+if(!r.data){role=null;$("#mh-denied-message").textContent="This account is not on the authorised staff list. Ask the owner to add its Supabase Auth user ID.";show("mh-denied");return}
 role=r.data.role;$("#mh-user").textContent=me.email||"Staff account";$("#mh-role").textContent=role.toUpperCase();show("mh-app");
 try{await load()}catch(e){alert("Could not read the secure database: "+err(e),"error")}
 }
