@@ -80,10 +80,6 @@ class API:
         args.update(params or {})
         return self.request("GET", "/rest/v1/" + table, params=args)
 
-    def add_track(self, payload):
-        return self.request("POST", "/rest/v1/uf_master_tracks",
-                            json=payload, headers=None)  # see request() for standard headers
-
     def sign_audio(self, path):
         encoded = requests.utils.quote(path, safe="/")
         return self.request("POST", f"/storage/v1/object/sign/{BUCKET}/{encoded}",
