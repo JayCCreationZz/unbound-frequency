@@ -26,6 +26,8 @@ jobs:
           python -m pip install -r hq-windows/requirements.txt
       - name: Validate Python syntax
         run: python -m compileall -q hq-windows
+      - name: Run offline authentication tests
+        run: python -m unittest discover -s hq-windows -p test_*.py -v
       - name: Build portable Windows EXE
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
