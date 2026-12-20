@@ -1,15 +1,15 @@
-"""Unbound Frequency HQ — Windows desktop client.
-Private catalog + TUS uploads into the label's existing Supabase project.
-Tokens remain in process memory. No service role or owner password is bundled.
+"""Unbound Frequency HQ 2.0 — Native Windows studio.
+
+Windows 10/11, shared Supabase private Management Hall backend.
+Never bundle service keys or store the owner's password locally.
+Uploading audio NEVER sends it to DistroKid or publishes to GitHub Pages.
 """
-import mimetypes
 import os
 import pathlib
 import threading
 import uuid
-import webbrowser
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 import requests
 from tusclient import client as tus_client
@@ -19,12 +19,18 @@ URL = "https://pljvovvcfeacrncdhzev.supabase.co"
 PUB = "sb_publishable_zlc0xO4dOu2TKI9jl-WQpw_iwKbuN2n"
 PROJECT = "pljvovvcfeacrncdhzev"
 BUCKET = "uf-private-masters"
-FORMATS = {".wav": "audio/wav", ".flac": "audio/flac", ".mp3": "audio/mpeg", ".aiff": "audio/aiff", ".aif": "audio/aiff", ".m4a": "audio/mp4"}
-BG, PANEL, TEXT, DIM, ACCENT = "#0d0912", "#211629", "#f7edf9", "#c1aecb", "#bd7add"
+FORMATS = {
+    ".wav": "audio/wav", ".flac": "audio/flac", ".mp3": "audio/mpeg",
+    ".aiff": "audio/aiff", ".aif": "audio/aiff", ".m4a": "audio/mp4",
+}
+BG, PANEL, TEXT, DIM, ACCENT = (
+    "#0d0912", "#211629", "#f7edf9", "#c1aecb", "#bd7add",
+)
 
 
 class API:
     BASE = URL
+
     def __init__(self):
         self.token = ""
         self.refresh_token = ""
@@ -32,50 +38,301 @@ class API:
         self.role = ""
 
     def headers(self):
-        return {"apikey": PUB, "Authorization": f"Bearer {self.token or PUB}",
-                "Content-Type": "application/json"}
+        return {
+            "apikey": PUB,
+            "Authorization": "Bearer " + (self.token or PUB),
+            "Content-Type": "application/json",
+        }
 
     def request(self, method, endpoint, **kwargs):
-        response = requests.request(method, URL + endpoint, headers=self.headers(), timeout=25, **kwargs)
+        response = requests.request(
+            method, URL + endpoint, headers=self.headers(), timeout=30, **kwargs)
         if response.status_code == 401 and self.refresh_token:
             self.refresh()
-            response = requests.request(method, URL + endpoint, headers=self.headers(), timeout=25, **kwargs)
+            response = requests.request(
+                method, URL + endpoint, headers=self.headers(), timeout=30, **kwargs)
         if not response.ok:
             try:
-                data = response.json()
-                reason = data.get("msg") or data.get("message") or data.get("error_description") or data.get("error")
+                detail = response.json()
+                reason = (detail.get("msg") or detail.get("message")
+                          or detail.get("error_description")
+                          or detail.get("error") or "Request rejected")
             except ValueError:
-                reason = response.text[:180]
+                reason = response.text[:200]
             raise RuntimeError(f"Service error {response.status_code}: {reason}")
         return response.json() if response.content else {}
 
     def refresh(self):
-        self.status.set("Synchronising artists, releases, masters and HQ operations…")
+        r = requests.post(
+            URL + "/auth/v1/token?grant_type=refresh_token",
+            headers={"apikey": PUB, "Content-Type": "application/json"},
+            json={"refresh_token": self.refresh_token}, timeout=30)
+        r.raise_for_status()
+        session = r.json()
+        self.token = session["access_token"]
+        self.refresh_token = session.get("refresh_token", self.refresh_token)
+
+    def login(self, email, password):
+        r = requests.post(
+            URL + "/auth/v1/token?grant_type=password",
+            headers={"apikey": PUB, "Content-Type": "application/json"},
+            json={"email": email, "password": password}, timeout=30)
+        if not r.ok:
+            raise RuntimeError(
+                "Sign-in rejected. Check your email/password and the Supabase account.")
+        session = r.json()
+        token = session["access_token"]
+        uid = session["user"]["id"]
+        staff = requests.get(
+            URL + "/rest/v1/uf_staff",
+            headers={"apikey": PUB, "Authorization": "Bearer " + token},
+            params={"select": "role", "user_id": "eq." + uid}, timeout=30)
+        staff.raise_for_status()
+        roles = staff.json()
+        if not roles:
+            raise PermissionError(
+                "This account is not authorised for Unbound Frequency HQ.")
+        self.token = token
+        self.refresh_token = session.get("refresh_token", "")
+        self.user_id = uid
+        self.role = roles[0]["role"]
+
+    def list(self, table, fields="*", params=None):
+        query = {"select": fields, "limit": "500"}
+        query.update(params or {})
+        return self.request("GET", "/rest/v1/" + table, params=query)
+
+    def insert(self, table, payload):
+        return self.request("POST", "/rest/v1/" + table, json=payload)
+
+    def update(self, table, record_id, payload):
+        return self.request(
+            "PATCH", "/rest/v1/" + table,
+            params={"id": "eq." + str(record_id)}, json=payload)
+
+    def upload_master(self, local_path, artist_id, release_id, title, content_type):
+        if self.role not in ("owner", "editor"):
+            raise PermissionError("Only Owner and Editor may upload masters.")
+        file = pathlib.Path(local_path)
+        ext = file.suffix.lower()
+        if ext not in FORMATS:
+            raise ValueError("Unsupported audio format.")
+        if not file.is_file() or file.stat().st_size < 1:
+            raise ValueError("Audio file is missing or empty.")
+        if not 1 <= len(title) <= 250:
+            raise ValueError("Track title must be 1–250 characters.")
+        remote = f"tracks/{artist_id}/{uuid.uuid4().hex}{ext}"
+        tus = tus_client.TusClient(
+            f"https://{PROJECT}.storage.supabase.co/storage/v1/upload/resumable",
+            headers={"Authorization": "Bearer " + self.token, "apikey": PUB},
+        )
+        with file.open("rb") as stream:
+            upload = tus.uploader(
+                file_stream=stream, chunk_size=6 * 1024 * 1024,
+                metadata={
+                    "bucketName": BUCKET, "objectName": remote,
+                    "contentType": content_type, "cacheControl": "0",
+                })
+            upload.upload()
+        payload = {
+            "artist_id": artist_id, "release_id": release_id,
+            "title": title, "storage_path": remote,
+            "original_filename": file.name, "mime_type": content_type,
+            "file_size": file.stat().st_size, "approval": "draft",
+        }
+        try:
+            return self.insert("uf_master_tracks", payload)
+        except Exception as exc:
+            raise RuntimeError(
+                "Private audio uploaded but track metadata registration failed. "
+                "An owner may need to reconcile the orphaned private file. "
+                + str(exc)) from exc
+
+    def sign_audio(self, path):
+        escaped = requests.utils.quote(path, safe="/")
+        r = self.request(
+            "POST", f"/storage/v1/object/sign/{BUCKET}/{escaped}",
+            json={"expiresIn": 120})
+        return r["signedURL"]
+
+
+class HQ(HQFeatures, tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("UNBOUND FREQUENCY HQ 2.0 | Windows")
+        self.geometry("1330x830")
+        self.minsize(980, 660)
+        self.configure(bg=BG)
+        self.api = API()
+        self.FORMATS = FORMATS
+        self.artists, self.releases, self.tracks = [], [], []
+        self.applications, self.tasks = [], []
+        self.file_path = ""
+        self.busy = False
+        self._style()
+        self.login_screen()
+
+    def _style(self):
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure(
+            "Treeview", background=PANEL, foreground=TEXT, fieldbackground=PANEL,
+            rowheight=29, bordercolor=ACCENT, font=("Segoe UI", 10))
+        style.configure(
+            "Treeview.Heading", background="#3e284a", foreground=TEXT,
+            font=("Segoe UI", 10, "bold"))
+        style.map("Treeview", background=[("selected", "#613677")])
+        style.configure("TCombobox", padding=7)
+
+    def label(self, parent, value, size=11, bold=False, color=TEXT):
+        return tk.Label(
+            parent, text=value, bg=parent.cget("bg"), fg=color,
+            font=("Segoe UI", size, "bold" if bold else "normal"),
+            anchor="w")
+
+    def button(self, parent, title, action):
+        return tk.Button(
+            parent, text=title, command=action, bg=ACCENT, fg="#14091b",
+            activebackground="#e7aff4", bd=0, relief="flat",
+            cursor="hand2", font=("Segoe UI", 10, "bold"),
+            padx=13, pady=9)
+
+    def clear(self):
+        for child in list(self.winfo_children()):
+            child.destroy()
+
+    def run_job(self, job, finished=None):
+        if self.busy:
+            return False
+        self.busy = True
+
+        def work():
+            try:
+                result = job()
+                self.after(0, lambda: self._complete(result, finished))
+            except Exception as exc:
+                msg = str(exc)
+                self.after(0, lambda: self._fail(msg))
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _complete(self, result, finished):
+        self.busy = False
+        if finished:
+            finished(result)
+
+    def _fail(self, message):
+        self.busy = False
+        if hasattr(self, "status"):
+            self.status.set(message)
+        messagebox.showerror("Unbound Frequency HQ", message)
+
+    def login_screen(self):
+        self.clear()
+        self.status = tk.StringVar(
+            value="Private studio: Supabase Auth protects your label.")
+        frame = tk.Frame(self, bg=PANEL, padx=45, pady=35)
+        frame.place(relx=.5, rely=.46, anchor="center", width=580)
+        self.label(frame, "UNBOUND / FREQUENCY", 33, True).pack(fill="x")
+        self.label(
+            frame, "WINDOWS HQ 2.0 · AUTHORIZED STAFF ONLY",
+            12, True, ACCENT).pack(fill="x", pady=(0, 24))
+        self.label(frame, "Staff email").pack(fill="x")
+        self.email = tk.Entry(frame, font=("Segoe UI", 12))
+        self.email.pack(fill="x", ipady=9, pady=(3, 12))
+        self.label(frame, "Password").pack(fill="x")
+        self.password = tk.Entry(frame, show="•", font=("Segoe UI", 12))
+        self.password.pack(fill="x", ipady=9, pady=(3, 15))
+        self.button(frame, "SIGN IN TO HQ", self.sign_in).pack(fill="x")
+        self.label(frame,
+                   "Use your existing private Management Hall account. "
+                   "Never enter credentials into an unofficial page.",
+                   10, color=DIM).pack(fill="x", pady=(17, 3))
+        tk.Label(
+            self, textvariable=self.status, bg=BG, fg="#e8beed",
+            font=("Segoe UI", 10), wraplength=800).pack(
+                side="bottom", pady=20)
+
+    def sign_in(self):
+        email = self.email.get().strip()
+        password = self.password.get()
+        if not email or not password:
+            messagebox.showwarning("Sign in", "Enter your staff email and password.")
+            return
+        self.status.set("Checking Supabase sign-in and staff role…")
+        self.run_job(lambda: self.api.login(email, password),
+                     lambda _: self.load_workspace())
+
+    def load_workspace(self):
+        self.clear()
+        self.status = tk.StringVar(
+            value=f"Authenticated HQ · {self.api.role.upper()}")
+        header = tk.Frame(self, bg="#170e20", padx=17, pady=10)
+        header.pack(fill="x")
+        self.label(
+            header, "UNBOUND FREQUENCY  /  HQ 2.0",
+            24, True).pack(side="left")
+        self.button(header, "SIGN OUT", self.sign_out).pack(
+            side="right", padx=4)
+        self.button(header, "REFRESH", self.refresh).pack(
+            side="right", padx=4)
+        style = ttk.Style(self)
+        style.configure("TNotebook", background=BG, borderwidth=0)
+        style.configure(
+            "TNotebook.Tab", padding=(10, 9),
+            font=("Segoe UI", 10, "bold"), background="#271930",
+            foreground="#f7eff8")
+        style.map(
+            "TNotebook.Tab", background=[("selected", ACCENT)],
+            foreground=[("selected", "#130b19")])
+        tabs = ttk.Notebook(self)
+        tabs.pack(fill="both", expand=True, padx=10, pady=10)
+        self.init_feature_views(tabs)
+        tk.Label(
+            self, textvariable=self.status, bg=BG, fg="#e9b9f1",
+            anchor="w", wraplength=1120, font=("Segoe UI", 10)).pack(
+                fill="x", padx=18, pady=(0, 11))
+        self.refresh()
+
+    def sign_out(self):
+        self.api = API()
+        self.artists, self.releases, self.tracks = [], [], []
+        self.applications, self.tasks = [], []
+        self.login_screen()
+
+    def refresh(self):
+        self.status.set("Synchronising private label catalogue…")
+
         def load():
-            roster = self.api.list(
+            artists = self.api.list(
                 "uf_managed_artists", "*", {"order": "name.asc"})
             releases = self.api.list(
                 "uf_managed_releases", "*", {"order": "title.asc"})
             tracks = self.api.list(
                 "uf_master_tracks", "*", {"order": "created_at.desc"})
             applications, tasks = self.refresh_feature_data()
-            return roster, releases, tracks, applications, tasks
+            return artists, releases, tracks, applications, tasks
+
         self.run_job(load, self._apply_catalogue)
 
-    def _apply_catalogue(self, data):
-        self.artists, self.releases, self.tracks = data[:3]
-        self.apply_feature_data(data[3:])
+    def _apply_catalogue(self, result):
+        self.artists, self.releases, self.tracks = result[:3]
+        self.apply_feature_data(result[3:])
         self.artist_box["values"] = [a["name"] for a in self.artists]
         if self.artists and self.artist_var.get() not in self.artist_box["values"]:
             self.artist_box.current(0)
         self.update_releases()
 
     def update_releases(self):
-        artist = next((a for a in self.artists if a["name"] == self.artist_var.get()), None)
-        options = ["Unassigned"] + [r["title"] for r in self.releases if artist and r["artist_id"] == artist["id"]]
-        self.release_box["values"] = options
+        artist = next(
+            (a for a in self.artists if a["name"] == self.artist_var.get()),
+            None)
+        names = ["Unassigned"] + [
+            r["title"] for r in self.releases
+            if artist and r["artist_id"] == artist["id"]]
+        self.release_box["values"] = names
         self.release_box.current(0)
-
 
 
 if __name__ == "__main__":
