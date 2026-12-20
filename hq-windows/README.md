@@ -1,69 +1,71 @@
-# Unbound Frequency HQ — Windows Edition (Portable EXE)
+# UNBOUND FREQUENCY HQ 2.0 — Windows 10/11
 
-This is a **new Windows implementation**, not a compiled conversion of the original macOS HQ source (which was not present in the repository or available files). It connects to the **existing** Unbound Frequency Supabase Management Hall and shares the artist and release records.
+**A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
 
-## Current features
+## Studio features
 
-- Native Windows desktop interface (Python/Tkinter, packaged as a portable `.exe`).
-- Staff login using Supabase Auth email and password; RLS checks membership on the backend.
-- Read the **eight official/developing artists** from the same database as the web Management Hall.
-- Select an artist and release, then upload `.wav`, `.flac`, `.mp3`, `.aiff`, `.aif` or `.m4a` files.
-- Upload via **6 MiB TUS chunks** to the private bucket `uf-private-masters` (not to public GitHub Pages).
-- Store track title, associated artist/release, original filename, format and file size.
-- Browse private track records. Open a 120-second signed listening link.
-- Records begin in **draft**; uploading **never** submits to DistroKid or makes music public.
-- Owner/editor can upload; reviewer has read access only. Roles are enforced by database policies.
+| Module | Included |
+|---|---|
+| Dashboard | Eight-artist roster, albums, private track counts and reviews |
+| Upload Centre | Multiple WAV, FLAC, MP3, AIFF and M4A uploads, associate with artist/release |
+| Private Track Vault | Filter by artist/title and approval stage; play through expiring signed URLs |
+| Artist Manager | Review artists and update internal genre, status and notes |
+| Release Planner | Create and edit album/EP projects, production stages and target dates |
+| Applications | Read private applicant queue, update review status and notes |
+| Tasks | Create and update work items, priorities, deadlines and statuses |
+| DistroKid Release Prep | Download local release metadata manifest, view approval status |
+| Artwork QA | Inspect local album cover JPG/PNG and validate 3000×3000 dimensions |
 
-## Download the Windows EXE
+**Publishing remains separate:** HQ uploads do not automatically send audio to DistroKid or post tracks publicly. Public listening continues on official streaming services.
 
-1. Go to **GitHub → Actions → Build Unbound Frequency HQ for Windows**.
-2. Open the most recent **successful** run.
-3. Under **Artifacts**, download **Unbound-Frequency-HQ-Windows**.
-4. Extract `Unbound-Frequency-HQ.exe` from the ZIP on Windows 10/11.
-5. Open it. Windows SmartScreen may warn about an unsigned independent app; inspect the GitHub source before proceeding.
+## Get the latest Windows executable
 
-Executable builds run on `windows-latest`, since PyInstaller **cannot cross-compile** a Windows executable on Linux. The build workflow pins Python dependencies and outputs a single portable EXE.
+1. Go to [Build Windows HQ](https://github.com/JayCCreationZz/unbound-frequency/actions/workflows/build-windows-hq.yml).
+2. Choose the most recent **successful** workflow run from `main`.
+3. Under **Artifacts**, download `Unbound-Frequency-HQ-Windows`.
+4. Unzip to obtain `Unbound-Frequency-HQ.exe`. On Windows 10/11, run the portable app.
 
-## Owner login
+Older build artifacts do not include the new studio tabs. Windows SmartScreen may flag a new unsigned application. Verify the repository and artifact before running.
 
-The Windows application uses **email + password** rather than the browser-only Magic Link flow. Your verified Supabase owner account already exists; if it was created using magic links, first establish a password while authenticated in the Management Hall, or through a properly configured Supabase password recovery flow. Never share passwords or magic-link tokens in chat. Passwords and session tokens are never written to disk by this app.
+## Owner and staff sign-in
 
-Login: your authorised Supabase staff email.
+Use the existing Supabase staff email and password already authorised in the Management Hall. No new user account is needed. If you cannot sign in, open [Management Hall](https://jayccreationzz.github.io/unbound-frequency/management.html) and change your Windows HQ password from its authenticated profile section.
 
-The project URL and `sb_publishable_` API key in this source are intentionally **public**. Access to track metadata and masters is controlled by Supabase Row Level Security and private Storage policies. A desktop executable does not hide API keys.
+The app does not persist passwords or API sessions on disk. A public `sb_publishable_` key is bundled, but the database/Storage RLS policies enforce staff permissions. Owner and editor upload; reviewer can read and review only the records allowed by database policy.
 
-## Upload limits and storage costs
+## Local development on Windows 10
 
-Supabase has project-level upload-size and storage quotas; WAV masters can easily exceed the configured per-file limit. **TUS chunking alone does not bypass plan limits**. Confirm the account's maximum file size and quota before importing large discographies. Audio files remain private, with only signed, expiring preview links exposed when requested.
-
-## Implementation notes
-
-- Supabase migration: `unbound_hq_windows_private_track_vault`.
-- New private table: `public.uf_master_tracks`.
-- New private bucket: `uf-private-masters`, not public.
-- Existing Management Hall roles are preserved; no service-role credentials embedded.
-- This is **v0.1**. Audio player is handled by the browser via a short-lived signed URL; waveform editing, artwork validation and DistroKid API publication are not included.
-- DistroKid release submission remains a separate, manual, authorised process.
-- The app currently requires an internet connection. It does not yet perform offline editing or persistent resumable sessions across app restarts.
-
-## Local development
+From the project root in PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\activate
-pip install -r hq-windows\requirements.txt
-python hq-windows\unbound_hq.py
+.\.venv\Scripts\python.exe -m pip install -r hq-windows\requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s hq-windows -p "test_*.py" -v
+.\.venv\Scripts\python.exe hq-windows\unbound_hq.py
 ```
 
-Build locally on Windows with `pyinstaller --onefile --windowed --name Unbound-Frequency-HQ hq-windows/unbound_hq.py`.
+To compile locally:
 
-## QA checklist
+```powershell
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name Unbound-Frequency-HQ --collect-submodules tusclient hq-windows\unbound_hq.py
+```
 
-- Confirm only an authenticated staff account can read the artist and track lists.
-- Confirm a non-staff account cannot read or upload.
-- Check upload of a small test track, track metadata and signed playback.
-- Verify no test audio is accidentally published on GitHub Pages.
-- Confirm errors for unsupported files and missing permission are clear.
-- Check the Windows Actions build and run the EXE on a genuine Windows 10/11 machine.
+The executable appears under `dist\Unbound-Frequency-HQ.exe`.
 
-**Do not treat a successful CI build as proof that Supabase login, real audio uploads and Windows display were end-to-end tested.** Those require a live authorised account, suitable test file and Windows desktop.
+## Security and practical limits
+
+- Master audio is stored only in the **private** Supabase bucket `uf-private-masters`; upload actions create drafts. Download links expire after two minutes.
+- TUS uses 6 MiB upload chunks but remains subject to the project's upload-size and storage quotas. Large WAV masters may require a paid storage tier or alternative object store.
+- Artwork QA inspects dimensions locally; it does not overwrite a band's approved artwork or upload any cover.
+- DistroKid release manifests contain only project/track metadata (no Supabase passwords or signed audio links).
+- The applicant queue is distinct from the public Formspree inbox. Formspree has not been automatically synchronised.
+- The Python desktop UI and its first live upload still require interactive testing on Windows. A green Windows CI build proves tests pass and an EXE was packaged, not that every Supabase operation has been used end to end.
+- Automatic DistroKid distribution and native DAW waveform editing are **not implemented**.
+- Supabase's anonymous permissions and RLS policies remain in place. Do not disable them.
+
+## Development history
+
+Original minimal Windows client: one track upload and basic catalogue playback.
+HQ 2.0: nine-tab management studio with batch uploads, internal production workflow, review tools and local artwork validation.
+
+Retain each band's separate lore and identities. The Blackwood Institute, The Unclaimed Show, Sons of Ragnarok and When The Demons Call are released; Saint Monroe, Necrostatic, Punjab Di Garj and The Gallows Saints remain in development.
