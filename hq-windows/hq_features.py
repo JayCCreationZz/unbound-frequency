@@ -1,0 +1,606 @@
+"""Feature-rich Windows HQ panels backed by the existing private Supabase database.
+
+No distribution actions are performed by this module. Supabase RLS remains authoritative.
+All private master audio stays in the private bucket. Exports are local, user initiated.
+"""
+import csv
+import datetime
+import json
+import pathlib
+import tkinter as tk
+import webbrowser
+from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image
+
+STATUS = ("planning", "recording", "mixing", "submitted", "scheduled", "released", "on_hold")
+REVIEW = ("received", "listening", "shortlisted", "accepted", "declined", "closed")
+PRIORITY = ("low", "normal", "high")
+TASK_STATUS = ("todo", "in_progress", "blocked", "done")
+APPROVAL = ("draft", "review", "approved", "rejected")
+KINDS = ("single", "ep", "album", "other")
+
+
+def validate_artwork(path):
+    """Validate locally, without uploading or changing the approved artwork."""
+    with Image.open(path) as img:
+        width, height = img.size
+        fmt = img.format
+        mode = img.mode
+    valid = width == 3000 and height == 3000 and fmt in ("JPEG", "PNG")
+    return {
+        "width": width, "height": height, "format": fmt, "mode": mode,
+        "approved_dimensions": valid,
+        "message": ("3000 × 3000 dimensions OK" if valid
+                    else "Not a 3000 × 3000 JPG/PNG — check distributor requirements"),
+    }
+
+
+def release_manifest(artist, release, tracks):
+    """Only minimal, non-secret metadata for local distribution preparation."""
+    return {
+        "label": "Unbound Frequency",
+        "artist": artist["name"],
+        "release": release["title"],
+        "kind": release.get("release_kind") or "other",
+        "planned_date": release.get("planned_date") or None,
+        "status": release.get("status", "planning"),
+        "tracklist": [
+            {"title": t["title"], "approved": t.get("approval") == "approved",
+             "original_filename": t.get("original_filename", "")}
+            for t in tracks
+        ],
+        "note": "Preparation only — not sent to DistroKid, not published to the website.",
+    }
+
+
+class HQFeatures:
+    """UI mixin for HQ: calls host methods run_job, label, button, api and refresh."""
+
+    def init_feature_views(self, notebook):
+        self.views = {}
+        self.tables = {}
+        self.searches = {}
+        self.applications = []
+        self.tasks = []
+        self.tab_labels = [
+            ("Dashboard", self.build_dashboard),
+            ("Upload Centre", self.build_upload),
+            ("Track Vault", self.build_track_vault),
+            ("Artists", self.build_artists),
+            ("Releases", self.build_releases),
+            ("Applications", self.build_applications),
+            ("Tasks", self.build_tasks),
+            ("Release Prep", self.build_release_prep),
+            ("Artwork QA", self.build_artwork_qa),
+        ]
+        for name, build in self.tab_labels:
+            parent = tk.Frame(notebook, bg="#0d0912")
+            notebook.add(parent, text="  " + name + "  ")
+            self.views[name] = parent
+            build(parent)
+
+    def section(self, parent, title, subtitle=""):
+        self.label(parent, title, 23, True).pack(fill="x", padx=18, pady=(15, 4))
+        if subtitle:
+            self.label(parent, subtitle, 10, color="#bbaac4").pack(
+                fill="x", padx=18, pady=(0, 13))
+
+    def grid(self, parent, name, cols, widths=None):
+        wrap = tk.Frame(parent, bg="#0d0912")
+        wrap.pack(fill="both", expand=True, padx=16, pady=(4, 12))
+        tree = ttk.Treeview(wrap, columns=cols, show="headings", selectmode="browse")
+        for col in cols:
+            tree.heading(col, text=col.title())
+            tree.column(col, width=(widths or {}).get(col, 145), minwidth=70)
+        scrollbar = ttk.Scrollbar(wrap, command=tree.yview)
+        tree.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        tree.pack(side="left", fill="both", expand=True)
+        self.tables[name] = tree
+        return tree
+
+    def actionbar(self, parent, actions):
+        line = tk.Frame(parent, bg="#0d0912")
+        line.pack(fill="x", padx=16, pady=(4, 9))
+        for title, callback in actions:
+            self.button(line, title, callback).pack(side="left", padx=(0, 9))
+        return line
+
+    def set_rows(self, name, rows):
+        table = self.tables.get(name)
+        if table is None:
+            return
+        for item in table.get_children():
+            table.delete(item)
+        for row in rows:
+            table.insert("", "end", iid=row[0], values=row[1:])
+
+    def selected_record(self, tab, records):
+        selected = self.tables[tab].selection()
+        if not selected:
+            messagebox.showinfo("Select a record", "Select a row first.")
+            return None
+        return next((x for x in records if x["id"] == selected[0]), None)
+
+    def refresh_feature_data(self):
+        """Fetch private applications and tasks with other private HQ records."""
+        return (
+            self.api.list("uf_artist_applications", "*", {"order": "created_at.desc"}),
+            self.api.list("uf_management_tasks", "*", {"order": "created_at.desc"}),
+        )
+
+    def apply_feature_data(self, values):
+        self.applications, self.tasks = values
+        self.render_feature_views()
+
+    def render_feature_views(self):
+        artists_by_id = {x["id"]: x["name"] for x in self.artists}
+        releases_by_id = {x["id"]: x["title"] for x in self.releases}
+        self.set_rows("artists", [
+            (a["id"], a["name"], a["genre"], a["status"]) for a in self.artists
+        ])
+        self.set_rows("releases", [
+            (r["id"], r["title"], artists_by_id.get(r["artist_id"], "Unknown"),
+             r["status"], r.get("planned_date") or "—") for r in self.releases
+        ])
+        self.set_rows("applications", [
+            (a["id"], a["artist_name"], a.get("genre", ""),
+             a.get("status", "received"), a.get("created_at", "")[:10])
+            for a in self.applications
+        ])
+        self.set_rows("tasks", [
+            (t["id"], t["title"], t["priority"], t["status"],
+             t.get("due_date") or "—") for t in self.tasks
+        ])
+        self.render_tracks()
+        stats = {
+            "Artists": len(self.artists),
+            "Releases": len(self.releases),
+            "Private tracks": len(self.tracks),
+            "Pending reviews": sum(t.get("approval") == "review" for t in self.tracks),
+            "Applications": len(self.applications),
+            "Open tasks": sum(t.get("status") != "done" for t in self.tasks),
+        }
+        if hasattr(self, "dashboard_text"):
+            self.dashboard_text.set("   |   ".join(
+                f"{name}: {value}" for name, value in stats.items()
+            ))
+        if hasattr(self, "release_prep_box"):
+            self.release_prep_box["values"] = [
+                r["title"] + "  ·  " + artists_by_id.get(r["artist_id"], "")
+                for r in self.releases
+            ]
+        if hasattr(self, "artist_box") and self.artists:
+            self.artist_box["values"] = [a["name"] for a in self.artists]
+        if hasattr(self, "status"):
+            self.status.set(
+                f"Connected · {len(self.artists)} artists · "
+                f"{len(self.releases)} releases · {len(self.tracks)} private masters"
+            )
+
+    def build_dashboard(self, parent):
+        self.section(parent, "LABEL OVERVIEW",
+                     "One private control room for all eight Unbound Frequency universes.")
+        self.dashboard_text = tk.StringVar(value="Loading private label status…")
+        tk.Label(parent, textvariable=self.dashboard_text, font=("Segoe UI", 14, "bold"),
+                 bg="#211629", fg="#eac1f7", justify="left", wraplength=900,
+                 padx=24, pady=25).pack(fill="x", padx=18, pady=12)
+        self.actionbar(parent, [
+            ("REFRESH ALL", self.refresh),
+            ("OPEN MANAGEMENT HALL", lambda: webbrowser.open(
+                "https://jayccreationzz.github.io/unbound-frequency/management.html")),
+            ("DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
+        ])
+        self.label(parent, "PRIVATE FIRST: uploading is never publishing. "
+                   "Approve masters before preparing a release.", 11,
+                   color="#c4aacd").pack(fill="x", padx=20, pady=15)
+
+    def build_upload(self, parent):
+        self.section(parent, "MULTI-TRACK UPLOAD CENTRE",
+                     "Import WAV, FLAC, MP3, AIFF or M4A masters. Files remain private.")
+        body = tk.Frame(parent, bg="#211629", padx=18, pady=15)
+        body.pack(fill="x", padx=18)
+        self.label(body, "Artist").pack(anchor="w")
+        self.artist_var = tk.StringVar()
+        self.artist_box = ttk.Combobox(body, textvariable=self.artist_var, state="readonly")
+        self.artist_box.pack(fill="x", pady=(2, 10))
+        self.artist_box.bind("<<ComboboxSelected>>", lambda _: self.update_releases())
+        self.label(body, "Album / EP").pack(anchor="w")
+        self.release_var = tk.StringVar()
+        self.release_box = ttk.Combobox(body, textvariable=self.release_var, state="readonly")
+        self.release_box.pack(fill="x", pady=(2, 10))
+        self.label(body, "Track title (single-file uploads only)").pack(anchor="w")
+        self.track_title = tk.Entry(body)
+        self.track_title.pack(fill="x", pady=(2, 10), ipady=7)
+        self.batch_files = []
+        self.file_path = ""
+        self.file_text = self.label(body, "No audio files selected", 10, color="#c5b1cd")
+        self.file_text.pack(fill="x", pady=(4, 10))
+        self.actionbar(body, [
+            ("CHOOSE MULTIPLE AUDIO FILES", self.choose_files),
+            ("UPLOAD PRIVATE MASTERS", self.start_batch_upload),
+        ])
+        self.upload_progress = ttk.Progressbar(parent, orient="horizontal",
+                                              mode="determinate", maximum=100)
+        self.upload_progress.pack(fill="x", padx=19, pady=14)
+        self.label(parent, "Every recording starts as a draft. "
+                   "DistroKid publishing is a separate step.", 10,
+                   color="#c6b6cb").pack(fill="x", padx=20)
+
+    def choose_files(self):
+        from unbound_hq import FORMATS
+        paths = filedialog.askopenfilenames(
+            title="Choose private Unbound Frequency masters",
+            filetypes=[("Audio files", "*.wav *.flac *.mp3 *.aiff *.aif *.m4a"),
+                       ("All files", "*.*")]
+        )
+        chosen = [p for p in paths if pathlib.Path(p).suffix.lower() in FORMATS]
+        self.batch_files = chosen
+        if chosen:
+            self.file_path = chosen[0]
+            self.file_text.configure(text=f"{len(chosen)} audio file(s) selected")
+            if len(chosen) == 1 and not self.track_title.get():
+                self.track_title.insert(0, pathlib.Path(chosen[0]).stem)
+
+    def start_batch_upload(self):
+        if self.api.role not in ("owner", "editor"):
+            messagebox.showerror("Permission denied", "Staff role cannot upload private audio.")
+            return
+        if not self.batch_files:
+            messagebox.showinfo("Choose audio", "Select WAV, FLAC or MP3 masters first.")
+            return
+        artist = next((a for a in self.artists if a["name"] == self.artist_var.get()), None)
+        if not artist:
+            messagebox.showinfo("Choose artist", "Select the intended artist.")
+            return
+        release = next((r for r in self.releases if
+                        r["artist_id"] == artist["id"] and
+                        r["title"] == self.release_var.get()), None)
+        from unbound_hq import FORMATS
+        tasks = list(self.batch_files)
+        override = self.track_title.get().strip()
+        self.upload_progress["value"] = 0
+
+        def work():
+            result = []
+            for i, path in enumerate(tasks):
+                ext = pathlib.Path(path).suffix.lower()
+                if ext not in FORMATS:
+                    raise ValueError("Unsupported audio format: " + ext)
+                if not pathlib.Path(path).is_file() or pathlib.Path(path).stat().st_size == 0:
+                    raise ValueError("Missing or empty audio file: " + pathlib.Path(path).name)
+                title = override if len(tasks) == 1 and override else pathlib.Path(path).stem
+                if not 1 <= len(title) <= 250:
+                    raise ValueError("Track title exceeds 250 characters.")
+                # API performs authenticated resumable upload and writes metadata.
+                self.api.upload_master(path, artist["id"], release["id"] if release else None,
+                                       title, FORMATS[ext])
+                result.append(title)
+                completed = (i + 1) / len(tasks) * 100
+                self.after(0, lambda n=completed: self.upload_progress.configure(value=n))
+            return result
+
+        def done(titles):
+            self.status.set(f"{len(titles)} private draft(s) uploaded. Not published.")
+            self.batch_files = []
+            self.file_text.configure(text="No audio files selected")
+            self.track_title.delete(0, "end")
+            self.refresh()
+
+        self.run_job(work, done)
+
+    def build_track_vault(self, parent):
+        self.section(parent, "PRIVATE TRACK VAULT",
+                     "Search masters, review mixes, approve recordings and listen privately.")
+        wrap = tk.Frame(parent, bg="#0d0912")
+        wrap.pack(fill="x", padx=16)
+        self.vault_query = tk.StringVar()
+        self.vault_query.trace_add("write", lambda *_: self.render_tracks())
+        tk.Entry(wrap, textvariable=self.vault_query, font=("Segoe UI", 11)).pack(
+            side="left", fill="x", expand=True, padx=(0, 9), ipady=6)
+        self.vault_status = ttk.Combobox(wrap, values=("All",) + APPROVAL,
+                                         state="readonly", width=15)
+        self.vault_status.set("All")
+        self.vault_status.pack(side="left")
+        self.vault_status.bind("<<ComboboxSelected>>", lambda _: self.render_tracks())
+        self.grid(parent, "vault", ("artist", "title", "release", "approval", "format", "size_mb"),
+                  {"title": 270, "artist": 170, "release": 170})
+        self.actionbar(parent, [
+            ("LISTEN PRIVATELY", self.preview_selected),
+            ("SET REVIEW STAGE", self.approve_selected),
+            ("REFRESH", self.refresh),
+        ])
+
+    def render_tracks(self):
+        if not hasattr(self, "vault_query"):
+            return
+        query = self.vault_query.get().lower()
+        status = self.vault_status.get()
+        artists = {a["id"]: a["name"] for a in self.artists}
+        releases = {r["id"]: r["title"] for r in self.releases}
+        rows = []
+        for t in self.tracks:
+            artist = artists.get(t["artist_id"], "Unknown")
+            title = t["title"]
+            if query not in (artist + " " + title).lower():
+                continue
+            if status != "All" and status != t["approval"]:
+                continue
+            rows.append((t["id"], artist, title, releases.get(t.get("release_id"), "Unassigned"),
+                         t["approval"], t["mime_type"].split("/")[-1],
+                         round(t["file_size"] / 1048576, 1)))
+        self.set_rows("vault", rows)
+
+    def preview_selected(self):
+        t = self.selected_record("vault", self.tracks)
+        if t is not None:
+            self.status.set("Creating a short-lived private preview link…")
+            def done(url):
+                complete = url if url.startswith("http") else self.api.BASE + "/storage/v1" + url
+                webbrowser.open(complete)
+                self.status.set("Private link opened. Never share this temporary link.")
+            self.run_job(lambda: self.api.sign_audio(t["storage_path"]), done)
+
+    def approve_selected(self):
+        t = self.selected_record("vault", self.tracks)
+        if t is None:
+            return
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "Only owner/editor can review masters.")
+        self.editor_dialog(
+            "Track review — " + t["title"],
+            [{"key": "approval", "label": "Approval", "options": APPROVAL}],
+            t,
+            lambda values: self.api.update("uf_master_tracks", t["id"], values),
+        )
+
+    def build_artists(self, parent):
+        self.section(parent, "ARTIST MANAGEMENT",
+                     "Eight separate universes; keep approved identities and lore intact.")
+        self.grid(parent, "artists", ("name", "genre", "stage"),
+                  {"name": 230, "genre": 270})
+        self.actionbar(parent, [
+            ("EDIT SELECTED", self.edit_artist),
+            ("VIEW PUBLIC ARTIST", self.open_artist),
+            ("REFRESH", self.refresh),
+        ])
+
+    def edit_artist(self):
+        artist = self.selected_record("artists", self.artists)
+        if not artist:
+            return
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "This role cannot edit artists.")
+        self.editor_dialog(
+            "Artist — " + artist["name"],
+            [{"key": "genre", "label": "Genre"},
+             {"key": "status", "label": "Status",
+              "options": ("official", "development", "archived")},
+             {"key": "owner_notes", "label": "Private notes", "multiline": True}],
+            artist,
+            lambda data: self.api.update("uf_managed_artists", artist["id"], data),
+        )
+
+    def open_artist(self):
+        artist = self.selected_record("artists", self.artists)
+        if artist:
+            url = artist.get("public_profile_url")
+            if url and url.startswith("https://"):
+                webbrowser.open(url)
+            else:
+                webbrowser.open(
+                    "https://jayccreationzz.github.io/unbound-frequency/artists.html")
+
+    def build_releases(self, parent):
+        self.section(parent, "RELEASE PLANNER",
+                     "Manage production stages and dates. Internal changes don't auto-publish.")
+        self.grid(parent, "releases", ("title", "artist", "stage", "date"),
+                  {"title": 280, "artist": 210})
+        self.actionbar(parent, [
+            ("ADD RELEASE", self.add_release),
+            ("EDIT RELEASE", self.edit_release),
+            ("OPEN DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
+        ])
+
+    def release_fields(self):
+        return [
+            {"key": "title", "label": "Release title", "required": True},
+            {"key": "release_kind", "label": "Release type", "options": KINDS},
+            {"key": "status", "label": "Production stage", "options": STATUS},
+            {"key": "planned_date", "label": "Planned YYYY-MM-DD", "date": True},
+            {"key": "distributor", "label": "Distributor"},
+            {"key": "distribution_url", "label": "Streaming URL"},
+            {"key": "private_notes", "label": "Private notes", "multiline": True},
+        ]
+
+    def add_release(self):
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "This role cannot add releases.")
+        artist_names = [a["name"] for a in self.artists]
+        fields = [{"key": "artist", "label": "Artist", "options": artist_names,
+                   "required": True}] + self.release_fields()
+
+        def save(data):
+            a = next(x for x in self.artists if x["name"] == data.pop("artist"))
+            data["artist_id"] = a["id"]
+            data["release_kind"] = data.get("release_kind") or "other"
+            data["status"] = data.get("status") or "planning"
+            return self.api.insert("uf_managed_releases", data)
+
+        self.editor_dialog("Add release", fields, {"release_kind": "album", "status": "planning"}, save)
+
+    def edit_release(self):
+        r = self.selected_record("releases", self.releases)
+        if not r:
+            return
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "This role cannot edit releases.")
+        self.editor_dialog("Release — " + r["title"], self.release_fields(), r,
+                           lambda data: self.api.update("uf_managed_releases", r["id"], data))
+
+    def build_applications(self, parent):
+        self.section(parent, "ARTIST SUBMISSIONS",
+                     "Private review queue. Formspree intake remains a separate authenticated service.")
+        self.grid(parent, "applications", ("artist", "genre", "stage", "received"),
+                  {"artist": 280})
+        self.actionbar(parent, [
+            ("REVIEW SELECTED", self.review_application),
+            ("OPEN FORMSPREE", lambda: webbrowser.open("https://formspree.io/")),
+        ])
+
+    def review_application(self):
+        r = self.selected_record("applications", self.applications)
+        if not r:
+            return
+        fields = [
+            {"key": "status", "label": "Review stage", "options": REVIEW},
+            {"key": "internal_notes", "label": "Private notes", "multiline": True},
+        ]
+        self.editor_dialog("Applicant — " + r["artist_name"], fields, r,
+                           lambda data: self.api.update("uf_artist_applications", r["id"], data))
+
+    def build_tasks(self, parent):
+        self.section(parent, "OPERATIONS BOARD",
+                     "Tasks sync with the website Management Hall.")
+        self.grid(parent, "tasks", ("title", "priority", "stage", "due"),
+                  {"title": 340})
+        self.actionbar(parent, [
+            ("ADD TASK", self.add_task),
+            ("UPDATE TASK", self.edit_task),
+        ])
+
+    def task_fields(self):
+        return [
+            {"key": "title", "label": "Task title", "required": True},
+            {"key": "description", "label": "Details", "multiline": True},
+            {"key": "priority", "label": "Priority", "options": PRIORITY},
+            {"key": "status", "label": "Stage", "options": TASK_STATUS},
+            {"key": "due_date", "label": "Due YYYY-MM-DD", "date": True},
+        ]
+
+    def add_task(self):
+        self.editor_dialog("Create task", self.task_fields(),
+                           {"priority": "normal", "status": "todo"},
+                           lambda data: self.api.insert("uf_management_tasks", data))
+
+    def edit_task(self):
+        item = self.selected_record("tasks", self.tasks)
+        if item:
+            self.editor_dialog("Task — " + item["title"], self.task_fields(), item,
+                               lambda data: self.api.update("uf_management_tasks", item["id"], data))
+
+    def build_release_prep(self, parent):
+        self.section(parent, "DISTROKID RELEASE PREPARATION",
+                     "Generate a metadata checklist locally; no automatic DistroKid submission.")
+        self.label(parent, "Select album or EP", 12).pack(anchor="w", padx=18)
+        self.release_prep_box = ttk.Combobox(parent, state="readonly")
+        self.release_prep_box.pack(fill="x", padx=18, pady=(4, 10))
+        self.actionbar(parent, [
+            ("EXPORT RELEASE MANIFEST", self.export_manifest),
+            ("OPEN DISTROKID MY MUSIC", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
+        ])
+        self.label(parent, "Only approved private recordings should be used for release. "
+                   "Review correct final artwork, metadata, songwriter credits, "
+                   "samples, lyrics and distribution rights before uploading.", 11,
+                   color="#c1aaca").pack(fill="x", padx=18, pady=16)
+
+    def export_manifest(self):
+        index = self.release_prep_box.current()
+        if index < 0 or index >= len(self.releases):
+            return messagebox.showinfo("Select release", "Choose a release first.")
+        release = self.releases[index]
+        artist = next((a for a in self.artists if a["id"] == release["artist_id"]), None)
+        if not artist:
+            return
+        tracks = [x for x in self.tracks if x.get("release_id") == release["id"]]
+        payload = release_manifest(artist, release, tracks)
+        dest = filedialog.asksaveasfilename(
+            title="Save local DistroKid preparation manifest",
+            initialfile=artist["name"].replace(" ", "-") + "-release-prep.json",
+            defaultextension=".json", filetypes=[("JSON", "*.json")])
+        if dest:
+            pathlib.Path(dest).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            messagebox.showinfo("Release prep", "Export saved locally. Not submitted to DistroKid.")
+
+    def build_artwork_qa(self, parent):
+        self.section(parent, "ALBUM ARTWORK QUALITY CONTROL",
+                     "Inspect artwork locally without replacing approved label images.")
+        self.art_status = tk.StringVar(value="Choose an official cover JPG or PNG for inspection.")
+        self.button(parent, "CHECK ALBUM ARTWORK", self.check_artwork).pack(
+            anchor="w", padx=18, pady=10)
+        tk.Label(parent, textvariable=self.art_status, bg="#211629", fg="#e9d8f0",
+                 justify="left", wraplength=800, font=("Segoe UI", 12),
+                 padx=20, pady=20).pack(fill="x", padx=18, pady=12)
+
+    def check_artwork(self):
+        path = filedialog.askopenfilename(
+            title="Choose album artwork to validate",
+            filetypes=[("Album artwork", "*.png *.jpg *.jpeg")])
+        if not path:
+            return
+        try:
+            info = validate_artwork(path)
+            self.art_status.set(
+                f"{pathlib.Path(path).name}\n"
+                f"{info['width']} × {info['height']} · {info['format']} · {info['mode']}\n"
+                f"{info['message']}\n"
+                "This is a local check only. Artwork remains unchanged.")
+        except Exception as e:
+            messagebox.showerror("Artwork check failed", str(e))
+
+    def editor_dialog(self, title, fields, record, writer):
+        """Generic safe metadata editor; server-side RLS authorises actual writes."""
+        if self.api.role not in ("owner", "editor", "reviewer"):
+            return messagebox.showerror("Access", "Staff login required.")
+        if self.api.role == "reviewer" and title.startswith(("Artist", "Release", "Add release")):
+            return messagebox.showerror("Access", "Reviewers cannot edit artist or release data.")
+        win = tk.Toplevel(self)
+        win.title(title)
+        win.configure(bg="#211629")
+        win.geometry("560x" + str(min(800, max(320, 95 + 66 * len(fields)))))
+        win.transient(self)
+        win.grab_set()
+        controls = {}
+        body = tk.Frame(win, bg="#211629", padx=19, pady=16)
+        body.pack(fill="both", expand=True)
+        self.label(body, title, 19, True).pack(fill="x", pady=(0, 13))
+        for f in fields:
+            key = f["key"]
+            self.label(body, f["label"], 10).pack(fill="x", pady=(6, 2))
+            value = record.get(key, "") or ""
+            if f.get("options"):
+                control = ttk.Combobox(body, values=f["options"], state="readonly")
+                control.set(value or str(f["options"][0]))
+            elif f.get("multiline"):
+                control = tk.Text(body, height=3, wrap="word")
+                control.insert("1.0", value)
+            else:
+                control = tk.Entry(body)
+                control.insert(0, str(value))
+            control.pack(fill="x", pady=(0, 4))
+            controls[key] = control
+
+        def save():
+            data = {}
+            for f in fields:
+                w = controls[f["key"]]
+                v = w.get("1.0", "end").strip() if isinstance(w, tk.Text) else w.get().strip()
+                if f.get("required") and not v:
+                    return messagebox.showwarning("Required", f["label"] + " is required.", parent=win)
+                if f.get("date") and v:
+                    try:
+                        datetime.date.fromisoformat(v)
+                    except ValueError:
+                        return messagebox.showwarning("Date", "Use YYYY-MM-DD.", parent=win)
+                if f.get("date") and not v:
+                    v = None
+                if f["key"].endswith("_url") and v and not v.startswith("https://"):
+                    return messagebox.showwarning("URL", "Use an HTTPS URL.", parent=win)
+                data[f["key"]] = v
+            win.grab_release()
+            win.destroy()
+            self.status.set("Saving to private workspace…")
+            self.run_job(lambda: writer(data), lambda _: self.refresh())
+
+        self.button(body, "SAVE SECURELY", save).pack(fill="x", pady=(12, 0))
