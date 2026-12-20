@@ -1,0 +1,46 @@
+name: Build Unbound Frequency HQ for Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'hq-windows/**'
+      - '.github/workflows/build-windows-hq.yml'
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r hq-windows/requirements.txt
+      - name: Validate Python syntax
+        run: python -m compileall -q hq-windows
+      - name: Build portable Windows EXE
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name Unbound-Frequency-HQ
+          --collect-submodules tusclient
+          hq-windows/unbound_hq.py
+      - name: Verify artifact
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/Unbound-Frequency-HQ.exe")) { throw "Executable not generated" }
+          Get-FileHash "dist/Unbound-Frequency-HQ.exe" -Algorithm SHA256 | Format-List
+      - name: Upload portable Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unbound-Frequency-HQ-Windows
+          path: dist/Unbound-Frequency-HQ.exe
+          retention-days: 30
+          if-no-files-found: error
