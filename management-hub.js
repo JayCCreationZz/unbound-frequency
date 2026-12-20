@@ -4,10 +4,10 @@
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const settings={url:String(window.UF_SUPABASE_URL||"").trim(),key:String(window.UF_SUPABASE_PUBLISHABLE_KEY||"").trim()};
-const T={artists:"uf_managed_artists",releases:"uf_managed_releases",applications:"uf_artist_applications",tasks:"uf_management_tasks",audit:"uf_management_audit"};
-const write={artists:["owner","editor"],releases:["owner","editor"],applications:["owner","editor","reviewer"],tasks:["owner","editor","reviewer"]};
-const labels={artists:"Artists",releases:"Releases",applications:"Applications",tasks:"Tasks",audit:"Audit"};
-let db={artists:[],releases:[],applications:[],tasks:[],audit:[]},client=null,me=null,role=null,tab="overview";
+const T={artists:"uf_managed_artists",releases:"uf_managed_releases",applications:"uf_artist_applications",tasks:"uf_management_tasks",masters:"uf_master_tracks",audit:"uf_management_audit"};
+const write={artists:["owner","editor"],releases:["owner","editor"],applications:["owner","editor","reviewer"],tasks:["owner","editor","reviewer"],masters:["owner","editor"]};
+const labels={artists:"Artists",releases:"Releases",applications:"Applications",tasks:"Tasks",masters:"Track Vault",audit:"Audit"};
+let db={artists:[],releases:[],applications:[],tasks:[],masters:[],audit:[]},client=null,me=null,role=null,tab="overview";
 function show(id){["mh-setup","mh-login","mh-denied","mh-app"].forEach(i=>$("#"+i).hidden=i!==id)}
 function alert(message,type="success"){const e=$("#mh-flash");e.textContent=message;e.dataset.type=type;e.hidden=false}
 function err(e){return e?.message||String(e)}
@@ -18,12 +18,12 @@ function name(id){return db.artists.find(x=>x.id===id)?.name||"Unlinked"}
 function when(v){return v?new Date(v).toLocaleDateString("en-GB"):"—"}
 function textLink(label,value){return isUrl(value)?'<a href="'+esc(value)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':"—"}
 async function load(){
-const keys=["artists","releases","applications","tasks",...(role==="owner"?["audit"]:[])];
+const keys=["artists","releases","applications","tasks","masters",...(role==="owner"?["audit"]:[])];
 for(const k of keys){const col=k==="audit"?"at":"created_at";const r=await client.from(T[k]).select("*").order(col,{ascending:false}).limit(400);if(r.error)throw new Error(k+": "+r.error.message);db[k]=r.data||[]}
 draw();
 }
 function summary(){
-const stats=[["Artists",db.artists.length],["Releases",db.releases.length],["Applications",db.applications.length],["Open tasks",db.tasks.filter(x=>x.status!=="done").length]];
+const stats=[["Artists",db.artists.length],["Releases",db.releases.length],["Applications",db.applications.length],["Private tracks",db.masters.length]];
 return '<div class="mh-metrics">'+stats.map(x=>'<div class="mh-metric"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join("")+'</div><div class="mh-grid"><section class="mh-card"><h2>Applicant reviews</h2><p>'+db.applications.filter(x=>["received","listening","shortlisted"].includes(x.status)).length+' awaiting a decision</p><button class="mh-button alt" data-go="applications">Review applications ↗</button></section><section class="mh-card"><h2>Operations queue</h2><p>'+db.tasks.filter(x=>x.status!=="done").length+' active tasks</p><button class="mh-button alt" data-go="tasks">Open tasks ↗</button></section><section class="mh-card"><h2>Release office</h2><p>Manage private planning stages without publishing unfinished work to your public website.</p><button class="mh-button alt" data-go="releases">Release planner ↗</button></section><section class="mh-card"><h2>Access level</h2><p>Signed in using Supabase Authentication and role-based database permissions.</p><p class="mh-small">'+esc(role)+'</p></section></div>';
 }
 function list(k,cols,fn){
@@ -41,11 +41,36 @@ if(tab==="artists")target.innerHTML=section(tab,"Internal roster. You may import
 if(tab==="releases")target.innerHTML=section(tab,"Release planning is private. Public pages are not changed automatically.",list(tab,["Release","Artist","Stage","Date"],x=>['<strong>'+esc(x.title)+'</strong>',esc(name(x.artist_id)),esc(x.status),when(x.planned_date)]));
 if(tab==="applications")target.innerHTML=section(tab,"Formspree handles incoming website submissions. Review those in Formspree, then enter selected records here manually. No secret API key is exposed.",'<p><a href="https://formspree.io/" rel="noopener noreferrer" target="_blank" class="mh-button alt">Formspree inbox ↗</a></p>'+list(tab,["Artist","Email","Stage","Received"],x=>[esc(x.artist_name),esc(x.contact_email),esc(x.status),when(x.created_at)]));
 if(tab==="tasks")target.innerHTML=section(tab,"Private actions, deadlines and priorities for staff.",list(tab,["Task","Priority","Stage","Due"],x=>['<strong>'+esc(x.title)+'</strong><p>'+esc(x.description||"").slice(0,140)+'</p>',esc(x.priority),esc(x.status),when(x.due_date)]));
+if(tab==="masters")target.innerHTML='<div class="mh-toolbar"><h2>Private Track Vault</h2></div><p class="mh-small">Tracks uploaded from Unbound Frequency HQ for Windows. Files remain in private Supabase Storage. Signed listening URLs expire after two minutes; approval is internal and does not release music to DistroKid.</p><p class="mh-small">'+db.masters.length+' private recordings</p>'+
+ '<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Artist</th><th>Track</th><th>Format / MB</th><th>Approval</th><th>Actions</th></tr></thead><tbody>'+
+ (db.masters.length?db.masters.map(t=>'<tr><td>'+esc(name(t.artist_id))+'</td><td><strong>'+esc(t.title)+'</strong><br><span class="mh-note">'+esc(t.original_filename)+'</span></td><td>'+esc(t.mime_type)+' / '+Math.round(t.file_size/1048576*10)/10+'</td><td>'+esc(t.approval)+'</td><td><button class="mh-button alt" data-preview="'+esc(t.id)+'">Preview privately ↗</button> '+(allow("masters")?'<select aria-label="Set approval for '+esc(t.title)+'" data-approval="'+esc(t.id)+'">'+["draft","review","approved","rejected"].map(x=>opt(x,x,t.approval)).join("")+'</select><button class="mh-button alt" data-save-approval="'+esc(t.id)+'">Save</button>':"")+'</td></tr>').join(""):'<tr><td colspan="5" class="mh-empty">No masters uploaded. Use the Windows HQ executable to add your first track.</td></tr>')+'</tbody></table></div>';
+
 if(tab==="audit")target.innerHTML='<h2>Audit activity</h2><p class="mh-small">Owner-only change metadata. No application messages or private notes are copied to this log.</p>'+ (role==="owner"?'<div class="mh-table-wrap"><table class="mh-table"><thead><tr><th>Time</th><th>Action</th><th>Table</th><th>Actor</th></tr></thead><tbody>'+db.audit.map(x=>'<tr><td>'+when(x.at)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_table)+'</td><td>'+esc(x.actor_id)+'</td></tr>').join("")+'</tbody></table></div>':"Owner access required.");
 target.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;draw()});
 target.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>editor(b.dataset.add));
 target.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.edit.split(":");editor(k,id)});
 target.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.del.split(":");erase(k,id)});
+target.querySelectorAll("[data-preview]").forEach(b=>b.onclick=async()=>{
+ const row=db.masters.find(t=>t.id===b.dataset.preview);
+ if(!row)return;
+ b.disabled=true;
+ try{const {data,error}=await client.storage.from("uf-private-masters").createSignedUrl(row.storage_path,120);
+ if(error)throw error;
+ window.open(data.signedUrl,"_blank","noopener,noreferrer");
+ }catch(e){alert("Private preview failed: "+err(e),"error")}
+ finally{b.disabled=false}
+});
+target.querySelectorAll("[data-save-approval]").forEach(b=>b.onclick=async()=>{
+ if(!allow("masters"))return;
+ const id=b.dataset.saveApproval;const row=db.masters.find(t=>t.id===id);
+ const input=target.querySelector('[data-approval="'+id+'"]');if(!row||!input)return;
+ b.disabled=true;
+ try{const {error}=await client.from("uf_master_tracks").update({approval:input.value}).eq("id",id);
+ if(error)throw error;
+ await load();alert("Track approval updated privately. DistroKid publication is a separate process.");
+ }catch(e){alert("Could not update track: "+err(e),"error")}
+ finally{b.disabled=false}
+});
 if($("#mh-import"))$("#mh-import").onclick=importPublic;
 }
 const specs={
