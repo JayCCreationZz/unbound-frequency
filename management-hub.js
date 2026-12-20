@@ -108,6 +108,19 @@ try{const r=await client.auth.signInWithOtp({email:$("#mh-email").value.trim(),o
 catch(e){const message=err(e);$("#mh-email-status").textContent=/rate limit|too many requests|429/i.test(message)?"Supabase has temporarily limited outgoing sign-in emails. Please do not repeatedly request links. Use “Check existing sign-in” if you have opened a valid link.": "Sign-in failed: "+message}finally{b.disabled=false}
 };
 $("#mh-check-session").onclick=async()=>{const b=$("#mh-check-session");b.disabled=true;$("#mh-email-status").textContent="Checking your current browser session…";try{await verifySession();if(!me)$("#mh-email-status").textContent="No active session in this browser. Open the newest sign-in email here, then check again."}catch(e){$("#mh-email-status").textContent="Session check failed: "+err(e)}finally{b.disabled=false}};
+$("#mh-password-form").onsubmit=async event=>{
+ event.preventDefault();
+ const first=$("#mh-password-new"),second=$("#mh-password-confirm"),status=$("#mh-password-status");
+ if(!role||!me){status.textContent="Sign into an authorised account before changing its password.";return}
+ if(first.value.length<12||first.value!==second.value){status.textContent="Choose a matching password of at least 12 characters.";return}
+ const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+ status.textContent="Saving password securely through Supabase Auth…";
+ try{const r=await client.auth.updateUser({password:first.value});
+ if(r.error)throw r.error;
+ first.value="";second.value="";status.textContent="Password updated. You can now sign into Windows HQ with this account and your new password.";
+ }catch(error){status.textContent="Password update failed: "+err(error)+". Supabase may require a recent sign-in."}
+ finally{button.disabled=false}
+};
 $("#mh-logout").onclick=async()=>{await client?.auth.signOut();role=null;me=null;show("mh-login");alert("Signed out.")};
 $("#mh-retry").onclick=verifySession;
 $("#mh-tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.tab==="audit"&&role!=="owner")return;tab=b.dataset.tab;draw()};
