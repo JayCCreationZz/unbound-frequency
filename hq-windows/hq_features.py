@@ -229,7 +229,7 @@ class HQFeatures:
                    color="#c6b6cb").pack(fill="x", padx=20)
 
     def choose_files(self):
-        from unbound_hq import FORMATS
+        FORMATS = self.FORMATS
         paths = filedialog.askopenfilenames(
             title="Choose private Unbound Frequency masters",
             filetypes=[("Audio files", "*.wav *.flac *.mp3 *.aiff *.aif *.m4a"),
@@ -257,7 +257,7 @@ class HQFeatures:
         release = next((r for r in self.releases if
                         r["artist_id"] == artist["id"] and
                         r["title"] == self.release_var.get()), None)
-        from unbound_hq import FORMATS
+        FORMATS = self.FORMATS
         tasks = list(self.batch_files)
         override = self.track_title.get().strip()
         self.upload_progress["value"] = 0
