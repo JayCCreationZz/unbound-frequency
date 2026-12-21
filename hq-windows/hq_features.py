@@ -12,6 +12,11 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image
+from wav_visualizer import VisualizerWindow, MAX_PRIVATE_DOWNLOAD
+import requests
+import tempfile
+import shutil
+
 
 STATUS = ("planning", "recording", "mixing", "submitted", "scheduled", "released", "on_hold")
 REVIEW = ("received", "listening", "shortlisted", "accepted", "declined", "closed")
@@ -309,6 +314,7 @@ class HQFeatures:
         actions.pack(fill="x", padx=25)
         options = [
             ("↑  IMPORT RECORDINGS", lambda: self.navigate("Upload Centre"), "primary"),
+            ("♫  WAV VISUALISER", self.open_wav_visualizer, "secondary"),
             ("♫  REVIEW MASTERS", lambda: self.navigate("Track Vault"), "secondary"),
             ("▣  RELEASE PLANNER", lambda: self.navigate("Releases"), "secondary"),
         ]
@@ -381,6 +387,8 @@ class HQFeatures:
                     "ghost").pack(side="left", padx=(0, 8))
         self.button(actions, "CLEAR QUEUE", self.clear_upload_queue,
                     "ghost").pack(side="left")
+        self.button(actions, "VISUALISE WAV", self.visualize_queued_wav,
+                    "secondary").pack(side="left", padx=(10, 0))
         self.upload_button = self.button(
             actions, "UPLOAD PRIVATE DRAFTS →", self.start_batch_upload)
         self.upload_button.pack(side="right")
@@ -555,6 +563,7 @@ class HQFeatures:
                                       color="#bdabcb")
         self.vault_count.pack(fill="x", padx=20)
         self.actionbar(parent, [
+            ("WAV VISUALISER", self.visualize_private_wav),
             ("♫  PRIVATE PREVIEW", self.preview_selected),
             ("✓  REVIEW / APPROVE", self.approve_selected),
             ("→  RELEASE PREP", lambda: self.navigate("Release Prep")),
@@ -584,6 +593,86 @@ class HQFeatures:
             self.vault_count.configure(
                 text=f"{len(rows)} of {len(self.tracks)} masters · "
                      "Double-click a row to listen privately.")
+
+    def open_wav_visualizer(self):
+        """Open any local WAV for in-app playback, no account upload required."""
+        path = filedialog.askopenfilename(
+            title="Open a local WAV recording",
+            filetypes=[("WAV recordings", "*.wav"), ("All files", "*.*")])
+        if path:
+            self._open_wav_window(path)
+
+    def _open_wav_window(self, path, cleanup=None):
+        try:
+            if not pathlib.Path(path).is_file() or pathlib.Path(path).suffix.lower() != ".wav":
+                raise ValueError("Choose a valid local .wav file.")
+            viewer = VisualizerWindow(self, path, cleanup=cleanup)
+            viewer.lift()
+            return viewer
+        except Exception as error:
+            if cleanup:
+                cleanup()
+            messagebox.showerror("WAV Visualiser", str(error), parent=self)
+            return None
+
+    def visualize_queued_wav(self):
+        """Preview the selected queued file locally before it reaches private storage."""
+        selection = self.file_list.curselection()
+        if not self.batch_files:
+            return self.open_wav_visualizer()
+        path = self.batch_files[selection[0]] if selection else self.batch_files[0]
+        if pathlib.Path(path).suffix.lower() != ".wav":
+            return messagebox.showinfo("WAV Visualiser",
+                "Select a .wav file in the queue. Other audio formats are not "
+                "yet supported by the reactive visualiser.")
+        self._open_wav_window(path)
+
+    def visualize_private_wav(self):
+        """Download a selected authorised WAV using a 120-second signed URL.
+
+        No permanent cache: private master exists only in a system temporary
+        directory, removed after the viewer is closed.
+        """
+        track = self.selected_record("vault", self.tracks)
+        if track is None:
+            return
+        if not str(track.get("original_filename") or track.get("storage_path", "")).lower().endswith(".wav"):
+            return messagebox.showinfo(
+                "WAV Visualiser", "The selected private master is not a WAV recording.")
+        if self.busy:
+            return messagebox.showinfo(
+                "HQ is busy", "Finish the active HQ operation first.")
+        self.status.set("Preparing secure temporary private WAV playback…")
+        def load_private():
+            folder = tempfile.TemporaryDirectory(prefix="uf_hq_listen_")
+            try:
+                signed = self.api.sign_audio(track["storage_path"])
+                link = (signed if signed.startswith("https://") else
+                        self.api.BASE + "/storage/v1" + signed)
+                destination = pathlib.Path(folder.name) / "private-preview.wav"
+                total = 0
+                with requests.get(link, stream=True, timeout=(15, 65)) as response:
+                    response.raise_for_status()
+                    if int(response.headers.get("content-length") or 0) > MAX_PRIVATE_DOWNLOAD:
+                        raise ValueError("WAV exceeds the private preview size limit (512 MB).")
+                    with destination.open("wb") as output:
+                        for part in response.iter_content(chunk_size=1024 * 1024):
+                            if part:
+                                total += len(part)
+                                if total > MAX_PRIVATE_DOWNLOAD:
+                                    raise ValueError("WAV exceeds the private preview size limit (512 MB).")
+                                output.write(part)
+                if total == 0:
+                    raise ValueError("Private WAV preview was empty.")
+                return str(destination), folder
+            except Exception:
+                folder.cleanup()
+                raise
+        def loaded(result):
+            local_path, folder = result
+            self._open_wav_window(local_path, cleanup=folder.cleanup)
+            self.status.set("WAV is playing locally; temporary audio is deleted on close.")
+        self.run_job(load_private, loaded)
 
     def preview_selected(self):
         t = self.selected_record("vault", self.tracks)
