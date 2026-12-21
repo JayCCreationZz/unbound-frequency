@@ -1,6 +1,23 @@
-# UNBOUND FREQUENCY HQ 2.3 — Windows 10/11
+# UNBOUND FREQUENCY HQ 2.5 — Windows 10/11
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
+
+## New in HQ 2.5 — Reactive WAV Studio
+
+Windows HQ now includes an **actual local WAV player and audio-reactive visualiser**.
+
+- **Open WAV Studio** from the HQ toolbar, Dashboard quick actions or Tools menu.
+- **Before uploading:** choose a WAV in the Upload Centre file queue and click **VISUALISE WAV**.
+- **Private recordings:** select an existing WAV in Track Vault and click **WAV VISUALISER**. HQ authorises the request through the signed-in Supabase staff session, downloads the WAV into a temporary private file, and removes that temporary file when the visualiser closes.
+- **Waveform:** a full-track amplitude overview with a moving playhead, contrasting already-played audio.
+- **Reactive spectrum:** 40 logarithmic frequency bands driven by the *actual WAV's decoded samples* at the current playback position. The bars move with changing frequencies and loudness. The panel also marks sub-bass, bass, mids and treble.
+- **Playback:** Start, Pause/Resume, Restart, Stop, volume, stereo/mono information, sample rate and time counter.
+- Analysis is **bounded-memory** and only samples small sections of large tracks; it does not load entire studio masters into Python arrays.
+- The visualiser is **not** an AI-generated or simulated animation. Frequency data comes from the selected WAV. It does not record audio from the Windows microphone or system output.
+- Local WAV files are never uploaded; private vault WAVs remain in Supabase Storage except for the temporary file used for local listening. No music is made public.
+- The first Windows playback test still requires a working computer audio device. The CI suite tests WAV decoding, spectrum data, window construction and Windows packaging, but cannot confirm how it sounds on your headphones or speakers.
+
+**Formats:** WAV for reactive playback. Other accepted upload formats (MP3, FLAC, AIFF, M4A) retain their existing upload and private-preview functionality.
 
 ## New in HQ 2.4 — Built-in Update Checker
 
