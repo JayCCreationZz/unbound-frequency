@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from PIL import Image
 import unbound_hq
 from hq_features import HQFeatures, validate_artwork, release_manifest
+from branding import brand_icon
 
 class AuthTests(unittest.TestCase):
     def test_supported_formats(self):
@@ -56,6 +57,14 @@ class AuthTests(unittest.TestCase):
         self.assertTrue(callable(getattr(HQFeatures, "export_manifest")))
 
 class QualityTests(unittest.TestCase):
+    def test_branding_preserves_transparent_background(self):
+        image = brand_icon()
+        self.assertEqual(image.size, (320, 320))
+        self.assertEqual(image.mode, "RGBA")
+        self.assertEqual(image.getpixel((0, 0))[3], 0)
+        self.assertNotEqual(image.getpixel((160, 160))[3], 0)
+
+
     def test_approved_artwork_size(self):
         with tempfile.TemporaryDirectory() as directory:
             file = pathlib.Path(directory, "cover.png")
@@ -99,6 +108,25 @@ class WindowsInterfaceSmokeTests(unittest.TestCase):
             self.assertEqual(hq.active_page, "Track Vault")
             hq.navigate("Release Prep")
             self.assertEqual(hq.active_page, "Release Prep")
+            hq.set_rows("artists", [
+                ("id-1", "Zeta", "Metal", "official"),
+                ("id-2", "Alpha", "Metal", "development"),
+            ])
+            hq.sort_table("artists", "name")
+            self.assertEqual(hq.tables["artists"].item(
+                hq.tables["artists"].get_children()[0], "values")[0], "Alpha")
+            hq.open_quick_switch()
+            self.assertTrue(hq._quick_switch.winfo_exists())
+            hq._quick_switch.destroy()
+            hq.editor_dialog("Edit track info",
+                             [{"key": "field" + str(i), "label": "Field " + str(i)}
+                              for i in range(12)], {},
+                             lambda _data: None)
+            dialogs = [child for child in hq.winfo_children()
+                       if isinstance(child, tk.Toplevel)]
+            self.assertTrue(dialogs)
+            self.assertGreaterEqual(len(dialogs[-1].winfo_children()), 3)
+            dialogs[-1].destroy()
             with self.assertRaises(ValueError):
                 hq.navigate("This view does not exist")
         finally:
