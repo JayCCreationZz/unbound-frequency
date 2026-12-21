@@ -469,6 +469,10 @@ class HQFeatures:
         def work():
             completed = []
             for i, path in enumerate(tasks, start=1):
+                display_name = pathlib.Path(path).name
+                self.after(0, lambda number=i, filename=display_name:
+                           self.upload_hint.configure(
+                               text=f"Uploading {number} of {len(tasks)}: {filename}"))
                 ext = pathlib.Path(path).suffix.lower()
                 title = (override if len(tasks) == 1 and override
                          else pathlib.Path(path).stem)
