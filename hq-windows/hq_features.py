@@ -824,15 +824,37 @@ class HQFeatures:
         if self.api.role == "reviewer" and title.startswith(("Artist", "Release", "Add release")):
             return messagebox.showerror("Access", "Reviewers cannot edit artist or release data.")
         win = tk.Toplevel(self)
-        win.title(title)
-        win.configure(bg="#211629")
-        win.geometry("560x" + str(min(800, max(320, 95 + 66 * len(fields)))))
+        win.title(title + " · Unbound Frequency HQ")
+        win.configure(bg="#17111f")
+        width = min(650, self.winfo_screenwidth() - 90)
+        height = min(max(440, 165 + 75 * len(fields)),
+                     self.winfo_screenheight() - 110)
+        win.geometry(str(width) + "x" + str(height))
+        win.minsize(430, 380)
         win.transient(self)
         win.grab_set()
         controls = {}
-        body = tk.Frame(win, bg="#211629", padx=19, pady=16)
-        body.pack(fill="both", expand=True)
-        self.label(body, title, 19, True).pack(fill="x", pady=(0, 13))
+        header = tk.Frame(win, bg="#201629", padx=25, pady=17)
+        header.pack(fill="x")
+        self.label(header, "EDIT PRIVATE LABEL RECORD", 10, True,
+                   "#c49bda").pack(fill="x")
+        self.label(header, title, 22, True).pack(fill="x", pady=(4, 0))
+        area = tk.Frame(win, bg="#17111f")
+        area.pack(fill="both", expand=True)
+        canvas = tk.Canvas(area, bg="#17111f", highlightthickness=0)
+        scroll = ttk.Scrollbar(area, orient="vertical",
+                               command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        body = tk.Frame(canvas, bg="#17111f", padx=25, pady=15)
+        inside = canvas.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", lambda _e: canvas.configure(
+            scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(
+            inside, width=event.width))
+        win.bind("<MouseWheel>", lambda event: canvas.yview_scroll(
+            -1 if event.delta > 0 else 1, "units"))
         for f in fields:
             key = f["key"]
             self.label(body, f["label"], 10).pack(fill="x", pady=(6, 2))
@@ -880,10 +902,11 @@ class HQFeatures:
                 self.refresh()
             self.run_job(lambda: writer(data), completed)
 
-        buttons = tk.Frame(body, bg=body.cget("bg"))
-        buttons.pack(fill="x", pady=(12, 0))
-        self.button(buttons, "SAVE CHANGES", save).pack(
-            side="left", fill="x", expand=True, padx=(0, 8))
-        self.button(buttons, "CANCEL", lambda: win.destroy(),
-                    "secondary").pack(side="left")
         self.polish_forms(body)
+        buttons = tk.Frame(win, bg="#201629", padx=23, pady=16)
+        buttons.pack(fill="x")
+        self.button(buttons, "SAVE CHANGES", save).pack(
+            side="left", fill="x", expand=True, padx=(0, 10))
+        self.button(buttons, "CANCEL", win.destroy,
+                    "secondary").pack(side="left")
+        win.bind("<Escape>", lambda _e: win.destroy())
