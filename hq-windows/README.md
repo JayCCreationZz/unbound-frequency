@@ -1,6 +1,20 @@
-# UNBOUND FREQUENCY HQ 2.0 — Windows 10/11
+# UNBOUND FREQUENCY HQ 2.1 — Windows 10/11
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
+
+## What's new in HQ 2.1
+
+- **Control-room shell:** fixed sidebar rather than nine cramped horizontal tabs; high-contrast dark-purple branding.
+- **Clear button hierarchy:** purple primary actions, secondary actions and quiet utility buttons with hover and focus states.
+- **Quick navigation:** Ctrl+1 through Ctrl+9, with persistent section highlights.
+- **Dashboard:** live artist, release, track and review count cards, with one-click next actions.
+- **Guided upload workflow:** choose artist/release, queue multiple files, remove one or clear all, confirm the private destination before uploading and track batch progress.
+- **After upload:** automatically open Track Vault to review the newly uploaded private drafts.
+- **Review workflow:** double-click a Track Vault row for a temporary private preview, or choose review/approval status.
+- **Release preparation guard:** warns about missing or unapproved masters before exporting a *draft* DistroKid checklist.
+- **Failure recovery:** preserves upload queue and restores the upload action when a background operation fails.
+
+HQ retains its staff-only database policies, artist identities and separate lore. No audio is automatically released or uploaded to the public website.
 
 ## Studio features
 
@@ -66,6 +80,6 @@ The executable appears under `dist\Unbound-Frequency-HQ.exe`.
 ## Development history
 
 Original minimal Windows client: one track upload and basic catalogue playback.
-HQ 2.0: nine-tab management studio with batch uploads, internal production workflow, review tools and local artwork validation.
+HQ 2.0: nine-tab management studio with batch uploads, internal production workflow, review tools and local artwork validation.\nHQ 2.1: professional navigation shell, dashboard cards, guided uploads, improved action controls and review workflow.
 
 Retain each band's separate lore and identities. The Blackwood Institute, The Unclaimed Show, Sons of Ragnarok and When The Demons Call are released; Saint Monroe, Necrostatic, Punjab Di Garj and The Gallows Saints remain in development.
