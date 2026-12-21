@@ -57,12 +57,15 @@ def release_manifest(artist, release, tracks):
 class HQFeatures:
     """UI mixin for HQ: calls host methods run_job, label, button, api and refresh."""
 
-    def init_feature_views(self, notebook):
+    def init_feature_views(self, content):
+        """Persistent sidebar instead of cramped nine-tab horizontal navigation."""
         self.views = {}
         self.tables = {}
         self.searches = {}
         self.applications = []
         self.tasks = []
+        self.nav_buttons = {}
+        self.active_page = None
         self.tab_labels = [
             ("Dashboard", self.build_dashboard),
             ("Upload Centre", self.build_upload),
@@ -74,17 +77,73 @@ class HQFeatures:
             ("Release Prep", self.build_release_prep),
             ("Artwork QA", self.build_artwork_qa),
         ]
-        for name, build in self.tab_labels:
-            parent = tk.Frame(notebook, bg="#0d0912")
-            notebook.add(parent, text="  " + name + "  ")
-            self.views[name] = parent
-            build(parent)
+        icons = {"Dashboard": "◈", "Upload Centre": "↑", "Track Vault": "♫",
+                 "Artists": "♜", "Releases": "▣", "Applications": "✉",
+                 "Tasks": "✓", "Release Prep": "◇", "Artwork QA": "▧"}
+        self.label(self.sidebar, "CONTROL ROOM", 11, True, "#b395c5").pack(
+            fill="x", padx=12, pady=(10, 14))
+        for ix, (name, build) in enumerate(self.tab_labels, start=1):
+            panel = tk.Frame(content, bg="#0d0912")
+            self.views[name] = panel
+            build(panel)
+            btn = tk.Button(
+                self.sidebar, text=f" {icons[name]}    {name}",
+                command=lambda page=name: self.navigate(page),
+                bg="#16101e", fg="#cfc0d7", bd=0, relief="flat",
+                activebackground="#3c254d", activeforeground="white",
+                anchor="w", padx=14, pady=13, cursor="hand2",
+                font=("Segoe UI", 11, "bold"), takefocus=True,
+                highlightthickness=1, highlightbackground="#16101e")
+            btn.pack(fill="x", pady=2)
+            self.nav_buttons[name] = btn
+            self.bind_all(f"<Control-Key-{ix}>",
+                          lambda _event, page=name: self.navigate(page))
+        self.label(self.sidebar, "WORKFLOW", 10, True, "#bd96ce").pack(
+            fill="x", padx=12, pady=(25, 7))
+        flow = ("01  Import audio\n"
+                "02  Review master\n"
+                "03  Approve recording\n"
+                "04  Prepare release\n"
+                "05  Distribute externally")
+        tk.Label(self.sidebar, text=flow, bg="#201629", fg="#bcaaca",
+                 justify="left", anchor="nw", padx=14, pady=15,
+                 font=("Segoe UI", 10), height=7).pack(fill="x")
+        self.label(self.sidebar, "Ctrl+1–9  ·  Quick navigation", 9,
+                   color="#9683a5").pack(side="bottom", fill="x", padx=10, pady=14)
+        self.navigate("Dashboard")
+
+    def navigate(self, page):
+        """Show exactly one workspace page and keep the sidebar in sync."""
+        if page not in self.views:
+            raise ValueError(f"Unknown HQ section: {page}")
+        for name, view in self.views.items():
+            view.pack_forget()
+            selected = name == page
+            button = self.nav_buttons[name]
+            button.configure(bg="#59326d" if selected else "#16101e",
+                             fg="#ffffff" if selected else "#cfc0d7",
+                             highlightbackground="#9466aa" if selected else "#16101e")
+        self.views[page].pack(fill="both", expand=True)
+        self.active_page = page
 
     def section(self, parent, title, subtitle=""):
-        self.label(parent, title, 23, True).pack(fill="x", padx=18, pady=(15, 4))
+        outer = tk.Frame(parent, bg="#0d0912")
+        outer.pack(fill="x", padx=25, pady=(24, 13))
+        tk.Label(outer, text="UNBOUND FREQUENCY  /  OPERATIONS",
+                 bg="#0d0912", fg="#bd8dd4", font=("Segoe UI", 9, "bold"),
+                 anchor="w").pack(fill="x")
+        self.label(outer, title, 26, True).pack(fill="x", pady=(4, 4))
         if subtitle:
-            self.label(parent, subtitle, 10, color="#bbaac4").pack(
-                fill="x", padx=18, pady=(0, 13))
+            self.label(outer, subtitle, 11, color="#baa9c6").pack(fill="x")
+
+    def actionbar(self, parent, actions):
+        line = tk.Frame(parent, bg=parent.cget("bg"))
+        line.pack(fill="x", padx=17, pady=(11, 15))
+        for index, (title, callback) in enumerate(actions):
+            variant = "primary" if index == 0 else "secondary"
+            self.button(line, title, callback, variant).pack(
+                side="left", padx=(0, 9), pady=3)
+        return line
 
     def grid(self, parent, name, cols, widths=None):
         wrap = tk.Frame(parent, bg="#0d0912")
