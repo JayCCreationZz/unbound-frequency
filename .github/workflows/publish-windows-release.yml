@@ -76,6 +76,8 @@ jobs:
           --name Unbound-Frequency-HQ
           --icon hq-windows/uf-hq.ico
           --collect-submodules tusclient
+          --collect-all soundfile
+          --collect-submodules pygame
           hq-windows/unbound_hq.py
 
       - name: Prepare EXE and SHA256SUMS
