@@ -823,9 +823,24 @@ class HQFeatures:
                 if f["key"].endswith("_url") and v and not v.startswith("https://"):
                     return messagebox.showwarning("URL", "Use an HTTPS URL.", parent=win)
                 data[f["key"]] = v
-            win.grab_release()
-            win.destroy()
-            self.status.set("Saving to private workspace…")
-            self.run_job(lambda: writer(data), lambda _: self.refresh())
+            if self.busy:
+                messagebox.showwarning(
+                    "Operation in progress",
+                    "Finish the current HQ task before saving another record.",
+                    parent=win)
+                return
+            self.status.set("SAVING  /  Sending changes to the private workspace…")
+            def completed(_result):
+                if win.winfo_exists():
+                    win.grab_release()
+                    win.destroy()
+                self.refresh()
+            self.run_job(lambda: writer(data), completed)
 
-        self.button(body, "SAVE SECURELY", save).pack(fill="x", pady=(12, 0))
+        buttons = tk.Frame(body, bg=body.cget("bg"))
+        buttons.pack(fill="x", pady=(12, 0))
+        self.button(buttons, "SAVE CHANGES", save).pack(
+            side="left", fill="x", expand=True, padx=(0, 8))
+        self.button(buttons, "CANCEL", lambda: win.destroy(),
+                    "secondary").pack(side="left")
+        self.polish_forms(body)
