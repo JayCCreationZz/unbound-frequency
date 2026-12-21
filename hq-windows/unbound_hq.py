@@ -276,6 +276,9 @@ class HQ(HQFeatures, tk.Tk):
 
     def login_screen(self):
         self.config(menu="")
+        # Never let a signed-out user invoke stale workspace shortcuts.
+        for number in range(1, 10):
+            self.unbind_all(f"<Control-Key-{number}>")
         self.clear()
         self.status = tk.StringVar(value="SECURE SIGN-IN  /  PRIVATE LABEL OPERATIONS")
         outer = tk.Frame(self, bg=BG)
