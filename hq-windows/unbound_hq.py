@@ -504,7 +504,7 @@ class HQ(HQFeatures, tk.Tk):
                 f"{question}\n\n"
                 f"Installed: {VERSION} ({current})\n"
                 f"Latest: {version} ({latest})\n"
-                f"File: {build[\'artifact_name\']}\n"
+                f"File: {build.get('artifact_name')}\n"
                 f"SHA-256 of {asset_type}: {digest}\n\n"
                 "Open GitHub to download? Close HQ before replacing its .exe. "
                 "No automatic installation occurs."
