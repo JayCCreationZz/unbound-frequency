@@ -91,25 +91,21 @@ class HQFeatures:
                 command=lambda page=name: self.navigate(page),
                 bg="#16101e", fg="#cfc0d7", bd=0, relief="flat",
                 activebackground="#3c254d", activeforeground="white",
-                anchor="w", padx=14, pady=13, cursor="hand2",
+                anchor="w", padx=14, pady=9, cursor="hand2",
                 font=("Segoe UI", 11, "bold"), takefocus=True,
                 highlightthickness=1, highlightbackground="#16101e")
             btn.pack(fill="x", pady=2)
             self.nav_buttons[name] = btn
             self.bind_all(f"<Control-Key-{ix}>",
                           lambda _event, page=name: self.navigate(page))
-        self.label(self.sidebar, "WORKFLOW", 10, True, "#bd96ce").pack(
-            fill="x", padx=12, pady=(25, 7))
-        flow = ("01  Import audio\n"
-                "02  Review master\n"
-                "03  Approve recording\n"
-                "04  Prepare release\n"
-                "05  Distribute externally")
+        self.label(self.sidebar, "RELEASE FLOW", 10, True, "#bd96ce").pack(
+            fill="x", padx=12, pady=(17, 6))
+        flow = "IMPORT  →  REVIEW  →  APPROVE\nPREPARE  →  DISTRIBUTE"
         tk.Label(self.sidebar, text=flow, bg="#201629", fg="#bcaaca",
-                 justify="left", anchor="nw", padx=14, pady=15,
-                 font=("Segoe UI", 10), height=7).pack(fill="x")
+                 justify="left", anchor="nw", padx=12, pady=10,
+                 wraplength=195, font=("Segoe UI", 9, "bold")).pack(fill="x")
         self.label(self.sidebar, "Ctrl+1–9  ·  Quick navigation", 9,
-                   color="#9683a5").pack(side="bottom", fill="x", padx=10, pady=14)
+                   color="#9683a5").pack(side="bottom", fill="x", padx=10, pady=8)
         self.navigate("Dashboard")
 
     def navigate(self, page):
