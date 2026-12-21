@@ -132,44 +132,87 @@ class HQFeatures:
         if subtitle:
             self.label(outer, subtitle, 11, color="#baa9c6").pack(fill="x")
 
-    def actionbar(self, parent, actions):
-        line = tk.Frame(parent, bg=parent.cget("bg"))
-        line.pack(fill="x", padx=17, pady=(11, 15))
-        for index, (title, callback) in enumerate(actions):
-            variant = "primary" if index == 0 else "secondary"
-            self.button(line, title, callback, variant).pack(
-                side="left", padx=(0, 9), pady=3)
-        return line
-
     def grid(self, parent, name, cols, widths=None):
-        wrap = tk.Frame(parent, bg="#0d0912")
-        wrap.pack(fill="both", expand=True, padx=16, pady=(4, 12))
-        tree = ttk.Treeview(wrap, columns=cols, show="headings", selectmode="browse")
+        """Professional data card with striped rows and sortable headers."""
+        card = tk.Frame(parent, bg="#211829", highlightthickness=1,
+                        highlightbackground="#44344e")
+        card.pack(fill="both", expand=True, padx=25, pady=(5, 10))
+        titlebar = tk.Frame(card, bg="#211829", padx=14, pady=10)
+        titlebar.pack(fill="x")
+        self.label(titlebar, "CATALOGUE / " + name.upper(), 10, True,
+                   "#d1a4e3").pack(side="left")
+        self.label(titlebar, "Select an item to continue", 9,
+                   color="#a998b5").pack(side="right")
+        wrap = tk.Frame(card, bg="#15121b")
+        wrap.pack(fill="both", expand=True)
+        tree = ttk.Treeview(wrap, columns=cols, show="headings",
+                            selectmode="browse", style="Studio.Treeview")
         for col in cols:
-            tree.heading(col, text=col.title())
-            tree.column(col, width=(widths or {}).get(col, 145), minwidth=70)
-        scrollbar = ttk.Scrollbar(wrap, command=tree.yview)
-        tree.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y")
+            tree.heading(col, text=col.replace("_", " ").title(),
+                         command=lambda column=col, table=name:
+                         self.sort_table(table, column))
+            tree.column(col, width=(widths or {}).get(col, 145),
+                        minwidth=95, stretch=True)
+        vertical = ttk.Scrollbar(wrap, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(wrap, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=vertical.set,
+                       xscrollcommand=horizontal.set)
+        vertical.pack(side="right", fill="y")
+        horizontal.pack(side="bottom", fill="x")
         tree.pack(side="left", fill="both", expand=True)
+        tree.tag_configure("even", background="#1f1727")
+        tree.tag_configure("odd", background="#17121f")
         self.tables[name] = tree
+        if not hasattr(self, "_table_sort"):
+            self._table_sort = {}
         return tree
 
     def actionbar(self, parent, actions):
-        line = tk.Frame(parent, bg="#0d0912")
-        line.pack(fill="x", padx=16, pady=(4, 9))
-        for title, callback in actions:
-            self.button(line, title, callback).pack(side="left", padx=(0, 9))
+        """Responsive action grid avoids clipping controls on laptop screens."""
+        line = tk.Frame(parent, bg=parent.cget("bg"))
+        line.pack(fill="x", padx=25, pady=(10, 17))
+        columns = 2 if len(actions) >= 4 else max(1, len(actions))
+        for col in range(columns):
+            line.grid_columnconfigure(col, weight=1, uniform="actions")
+        for index, (title, callback) in enumerate(actions):
+            self.button(line, title, callback,
+                        "primary" if index == 0 else "secondary").grid(
+                row=index // columns, column=index % columns,
+                sticky="ew", padx=(0, 9), pady=(0, 9))
         return line
+
+    def sort_table(self, table, column):
+        """Sort the visible catalogue without altering its database order."""
+        widget = self.tables.get(table)
+        if widget is None or column not in widget["columns"]:
+            return
+        ascending = not self._table_sort.get((table, column), False)
+        self._table_sort[(table, column)] = ascending
+        rows = [(widget.set(item, column), item)
+                for item in widget.get_children("")]
+        def value(row):
+            raw = str(row[0]).strip().lower()
+            try:
+                return (0, float(raw))
+            except ValueError:
+                return (1, raw)
+        for index, (_label, item) in enumerate(
+                sorted(rows, key=value, reverse=not ascending)):
+            widget.move(item, "", index)
 
     def set_rows(self, name, rows):
         table = self.tables.get(name)
         if table is None:
             return
+        previous = table.selection()
         for item in table.get_children():
             table.delete(item)
-        for row in rows:
-            table.insert("", "end", iid=row[0], values=row[1:])
+        for index, row in enumerate(rows):
+            table.insert("", "end", iid=row[0], values=row[1:],
+                         tags=("even" if index % 2 == 0 else "odd",))
+        if previous and table.exists(previous[0]):
+            table.selection_set(previous[0])
+            table.see(previous[0])
 
     def selected_record(self, tab, records):
         selected = self.tables[tab].selection()
