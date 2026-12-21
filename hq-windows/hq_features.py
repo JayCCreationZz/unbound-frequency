@@ -221,6 +221,11 @@ class HQFeatures:
             "Applications": len(self.applications),
             "Open tasks": sum(t.get("status") != "done" for t in self.tasks),
         }
+        for key, widget in getattr(self, "metric_labels", {}).items():
+            match = {"ARTISTS": "Artists", "RELEASES": "Releases",
+                     "PRIVATE TRACKS": "Private tracks",
+                     "PENDING REVIEWS": "Pending reviews"}[key]
+            widget.configure(text=str(stats[match]))
         if hasattr(self, "dashboard_text"):
             self.dashboard_text.set("   |   ".join(
                 f"{name}: {value}" for name, value in stats.items()
@@ -239,21 +244,62 @@ class HQFeatures:
             )
 
     def build_dashboard(self, parent):
-        self.section(parent, "LABEL OVERVIEW",
-                     "One private control room for all eight Unbound Frequency universes.")
+        self.section(parent, "LABEL CONTROL ROOM",
+                     "Your release pipeline, private catalogue and next actions at a glance.")
+        cards = tk.Frame(parent, bg="#0d0912")
+        cards.pack(fill="x", padx=25, pady=(5, 15))
+        stats = [
+            ("ARTISTS", "0", "#c9a2e8"),
+            ("RELEASES", "0", "#b5c9ed"),
+            ("PRIVATE TRACKS", "0", "#b5e0c4"),
+            ("PENDING REVIEWS", "0", "#e6b8c9"),
+        ]
+        self.metric_labels = {}
+        for index, (name, count, color) in enumerate(stats):
+            card = tk.Frame(cards, bg="#211629", padx=19, pady=19,
+                            highlightthickness=1, highlightbackground="#493356")
+            card.grid(row=0, column=index, sticky="nsew", padx=(0, 11))
+            cards.grid_columnconfigure(index, weight=1)
+            tk.Label(card, text=name, bg="#211629", fg="#baa3c9",
+                     anchor="w", font=("Segoe UI", 9, "bold")).pack(fill="x")
+            value = tk.Label(card, text=count, bg="#211629", fg=color,
+                             anchor="w", font=("Segoe UI", 30, "bold"))
+            value.pack(fill="x", pady=(8, 0))
+            self.metric_labels[name] = value
         self.dashboard_text = tk.StringVar(value="Loading private label status…")
-        tk.Label(parent, textvariable=self.dashboard_text, font=("Segoe UI", 14, "bold"),
-                 bg="#211629", fg="#eac1f7", justify="left", wraplength=900,
-                 padx=24, pady=25).pack(fill="x", padx=18, pady=12)
+        self.label(parent, "QUICK ACTIONS", 12, True, "#c99be0").pack(
+            fill="x", padx=26, pady=(14, 4))
+        actions = tk.Frame(parent, bg="#0d0912")
+        actions.pack(fill="x", padx=25)
+        options = [
+            ("↑  IMPORT RECORDINGS", lambda: self.navigate("Upload Centre"), "primary"),
+            ("♫  REVIEW MASTERS", lambda: self.navigate("Track Vault"), "secondary"),
+            ("▣  RELEASE PLANNER", lambda: self.navigate("Releases"), "secondary"),
+        ]
+        for name, callback, variant in options:
+            self.button(actions, name, callback, variant).pack(
+                side="left", padx=(0, 11), pady=8)
+        workflow = tk.Frame(parent, bg="#1d1527", padx=23, pady=20)
+        workflow.pack(fill="x", padx=25, pady=(20, 0))
+        self.label(workflow, "YOUR NEXT RELEASE  /  FIVE-STEP WORKFLOW",
+                   12, True, "#d7a9ed").pack(fill="x", pady=(0, 13))
+        tk.Label(workflow,
+                 text="01  Import masters     →     02  Review versions     →     "
+                      "03  Approve     →     04  Prepare metadata     →     "
+                      "05  Submit through DistroKid",
+                 bg="#1d1527", fg="#f0e2f5",
+                 font=("Segoe UI", 10, "bold"), anchor="w",
+                 wraplength=900, justify="left").pack(fill="x")
+        self.label(workflow,
+                   "Uploading is never publishing. Your masters are kept in "
+                   "private Supabase Storage until you choose to distribute them.",
+                   10, color="#b4cebd").pack(fill="x", pady=(13, 0))
         self.actionbar(parent, [
-            ("REFRESH ALL", self.refresh),
+            ("SYNC EVERYTHING", self.refresh),
             ("OPEN MANAGEMENT HALL", lambda: webbrowser.open(
                 "https://jayccreationzz.github.io/unbound-frequency/management.html")),
-            ("DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
+            ("OPEN DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
         ])
-        self.label(parent, "PRIVATE FIRST: uploading is never publishing. "
-                   "Approve masters before preparing a release.", 11,
-                   color="#c4aacd").pack(fill="x", padx=20, pady=15)
 
     def build_upload(self, parent):
         self.section(parent, "UPLOAD CENTRE",
