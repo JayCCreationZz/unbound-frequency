@@ -77,9 +77,6 @@ class HQFeatures:
             ("Release Prep", self.build_release_prep),
             ("Artwork QA", self.build_artwork_qa),
         ]
-        icons = {"Dashboard": "◈", "Upload Centre": "↑", "Track Vault": "♫",
-                 "Artists": "♜", "Releases": "▣", "Applications": "✉",
-                 "Tasks": "✓", "Release Prep": "◇", "Artwork QA": "▧"}
         self.label(self.sidebar, "CONTROL ROOM", 11, True, "#b395c5").pack(
             fill="x", padx=12, pady=(10, 14))
         for ix, (name, build) in enumerate(self.tab_labels, start=1):
@@ -87,12 +84,12 @@ class HQFeatures:
             self.views[name] = panel
             build(panel)
             btn = tk.Button(
-                self.sidebar, text=f" {icons[name]}    {name}",
+                self.sidebar, text=f"{ix:02d}    {name}",
                 command=lambda page=name: self.navigate(page),
                 bg="#16101e", fg="#cfc0d7", bd=0, relief="flat",
                 activebackground="#3c254d", activeforeground="white",
                 anchor="w", padx=14, pady=9, cursor="hand2",
-                font=("Segoe UI", 11, "bold"), takefocus=True,
+                font=("Segoe UI", 10, "bold"), takefocus=True,
                 highlightthickness=1, highlightbackground="#16101e")
             btn.pack(fill="x", pady=2)
             self.nav_buttons[name] = btn
