@@ -159,9 +159,9 @@ class API:
 class HQ(HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("UNBOUND FREQUENCY HQ 2.0 | Windows")
-        self.geometry("1330x830")
-        self.minsize(980, 660)
+        self.title("UNBOUND FREQUENCY HQ 2.1 | Windows")
+        self.geometry("1420x880")
+        self.minsize(1060, 690)
         self.configure(bg=BG)
         self.api = API()
         self.FORMATS = FORMATS
@@ -175,27 +175,42 @@ class HQ(HQFeatures, tk.Tk):
     def _style(self):
         style = ttk.Style(self)
         style.theme_use("clam")
-        style.configure(
-            "Treeview", background=PANEL, foreground=TEXT, fieldbackground=PANEL,
-            rowheight=29, bordercolor=ACCENT, font=("Segoe UI", 10))
-        style.configure(
-            "Treeview.Heading", background="#3e284a", foreground=TEXT,
-            font=("Segoe UI", 10, "bold"))
-        style.map("Treeview", background=[("selected", "#613677")])
-        style.configure("TCombobox", padding=7)
+        style.configure("Treeview", background="#17121f", foreground=TEXT,
+                        fieldbackground="#17121f", rowheight=38, borderwidth=0,
+                        font=("Segoe UI", 10))
+        style.configure("Treeview.Heading", background="#30213c", foreground="#e9d8f1",
+                        padding=(12, 12), font=("Segoe UI", 10, "bold"),
+                        relief="flat")
+        style.map("Treeview", background=[("selected", "#583269")],
+                  foreground=[("selected", "#ffffff")])
+        style.configure("TCombobox", padding=8, font=("Segoe UI", 11),
+                        fieldbackground="#efe9f3", foreground="#17101f")
+        style.configure("Studio.Horizontal.TProgressbar", troughcolor="#261b31",
+                        background=ACCENT, borderwidth=0, thickness=9)
 
     def label(self, parent, value, size=11, bold=False, color=TEXT):
-        return tk.Label(
-            parent, text=value, bg=parent.cget("bg"), fg=color,
-            font=("Segoe UI", size, "bold" if bold else "normal"),
-            anchor="w")
+        return tk.Label(parent, text=value, bg=parent.cget("bg"), fg=color,
+                        font=("Segoe UI", size, "bold" if bold else "normal"),
+                        anchor="w")
 
-    def button(self, parent, title, action):
-        return tk.Button(
-            parent, text=title, command=action, bg=ACCENT, fg="#14091b",
-            activebackground="#e7aff4", bd=0, relief="flat",
-            cursor="hand2", font=("Segoe UI", 10, "bold"),
-            padx=13, pady=9)
+    def button(self, parent, title, action, variant="primary"):
+        """Accessible visual hierarchy with hover/focus feedback."""
+        palette = {
+            "primary": ("#d4a5ef", "#190d22", "#e6c1ff", "#100a18"),
+            "secondary": ("#32213e", "#f3e7f7", "#49305a", "#ffffff"),
+            "ghost": ("#18121f", "#cdbcd4", "#382448", "#ffffff"),
+            "danger": ("#542237", "#ffe3ed", "#75314c", "#ffffff"),
+        }
+        bg, fg, hover, hot_fg = palette.get(variant, palette["primary"])
+        btn = tk.Button(parent, text=title, command=action, bg=bg, fg=fg,
+                        activebackground=hover, activeforeground=hot_fg,
+                        bd=0, relief="flat", cursor="hand2",
+                        font=("Segoe UI", 10, "bold"), padx=17, pady=11,
+                        highlightthickness=2, highlightbackground=bg,
+                        highlightcolor="#efd8fc", takefocus=True)
+        btn.bind("<Enter>", lambda _e: btn.configure(bg=hover, fg=hot_fg))
+        btn.bind("<Leave>", lambda _e: btn.configure(bg=bg, fg=fg))
+        return btn
 
     def clear(self):
         for child in list(self.winfo_children()):
@@ -265,34 +280,37 @@ class HQ(HQFeatures, tk.Tk):
                      lambda _: self.load_workspace())
 
     def load_workspace(self):
+        """Professional desktop shell with permanent navigation and work area."""
         self.clear()
-        self.status = tk.StringVar(
-            value=f"Authenticated HQ · {self.api.role.upper()}")
-        header = tk.Frame(self, bg="#170e20", padx=17, pady=10)
-        header.pack(fill="x")
-        self.label(
-            header, "UNBOUND FREQUENCY  /  HQ 2.0",
-            24, True).pack(side="left")
-        self.button(header, "SIGN OUT", self.sign_out).pack(
-            side="right", padx=4)
-        self.button(header, "REFRESH", self.refresh).pack(
-            side="right", padx=4)
-        style = ttk.Style(self)
-        style.configure("TNotebook", background=BG, borderwidth=0)
-        style.configure(
-            "TNotebook.Tab", padding=(10, 9),
-            font=("Segoe UI", 10, "bold"), background="#271930",
-            foreground="#f7eff8")
-        style.map(
-            "TNotebook.Tab", background=[("selected", ACCENT)],
-            foreground=[("selected", "#130b19")])
-        tabs = ttk.Notebook(self)
-        tabs.pack(fill="both", expand=True, padx=10, pady=10)
-        self.init_feature_views(tabs)
-        tk.Label(
-            self, textvariable=self.status, bg=BG, fg="#e9b9f1",
-            anchor="w", wraplength=1120, font=("Segoe UI", 10)).pack(
-                fill="x", padx=18, pady=(0, 11))
+        self.status = tk.StringVar(value=f"SECURE CONNECTION  /  {self.api.role.upper()}")
+        self.geometry("1420x880")
+        top = tk.Frame(self, bg="#14101b", height=88, padx=28, pady=16)
+        top.pack(fill="x")
+        brand = tk.Frame(top, bg="#14101b")
+        brand.pack(side="left", fill="y")
+        self.label(brand, "UF  /  UNBOUND FREQUENCY", 22, True).pack(anchor="w")
+        self.label(brand, "HQ STUDIO     •     WINDOWS EDITION 2.1", 10, True,
+                   "#d4a1ea").pack(anchor="w", pady=(1, 0))
+        self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
+        self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
+        tk.Frame(self, bg="#6d427f", height=1).pack(fill="x")
+        shell = tk.Frame(self, bg=BG)
+        shell.pack(fill="both", expand=True)
+        self.sidebar = tk.Frame(shell, bg="#16101e", width=248, padx=14, pady=19)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+        self.workspace = tk.Frame(shell, bg=BG)
+        self.workspace.pack(side="left", fill="both", expand=True)
+        self.init_feature_views(self.workspace)
+        footer = tk.Frame(self, bg="#140f1b", padx=22, pady=11)
+        footer.pack(fill="x")
+        tk.Label(footer, text="●", bg="#140f1b", fg="#91d7b5",
+                 font=("Segoe UI", 13)).pack(side="left")
+        tk.Label(footer, textvariable=self.status, bg="#140f1b",
+                 fg="#d7c6df", anchor="w", font=("Segoe UI", 10)).pack(
+                     side="left", fill="x", expand=True, padx=10)
+        self.label(footer, "PRIVATE VAULT  •  NO AUTO-PUBLISHING", 9, True,
+                   "#b7a2bf").pack(side="right")
         self.refresh()
 
     def sign_out(self):
