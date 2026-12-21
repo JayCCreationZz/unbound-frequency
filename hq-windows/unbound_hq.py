@@ -161,8 +161,8 @@ class HQ(HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("UNBOUND FREQUENCY HQ 2.1 | Windows")
-        self.geometry("1420x880")
-        self.minsize(1060, 690)
+        self.geometry("980x690")
+        self.minsize(960, 630)
         self.configure(bg=BG)
         self.api = API()
         self.FORMATS = FORMATS
@@ -336,7 +336,10 @@ class HQ(HQFeatures, tk.Tk):
         """Professional desktop shell with permanent navigation and work area."""
         self.clear()
         self.status = tk.StringVar(value=f"SECURE CONNECTION  /  {self.api.role.upper()}")
-        self.geometry("1420x880")
+        # Fit the control room to a Windows laptop as well as large monitors.
+        width = min(1420, max(980, self.winfo_screenwidth() - 70))
+        height = min(860, max(650, self.winfo_screenheight() - 85))
+        self.geometry(f"{width}x{height}")
         top = tk.Frame(self, bg="#14101b", height=88, padx=28, pady=16)
         top.pack(fill="x")
         brand = tk.Frame(top, bg="#14101b")
