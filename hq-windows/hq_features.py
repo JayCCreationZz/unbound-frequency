@@ -606,7 +606,11 @@ class HQFeatures:
         try:
             if not pathlib.Path(path).is_file() or pathlib.Path(path).suffix.lower() != ".wav":
                 raise ValueError("Choose a valid local .wav file.")
+            previous = getattr(self, "_wav_viewer", None)
+            if previous is not None and previous.winfo_exists():
+                previous.close()
             viewer = VisualizerWindow(self, path, cleanup=cleanup)
+            self._wav_viewer = viewer
             viewer.lift()
             return viewer
         except Exception as error:
