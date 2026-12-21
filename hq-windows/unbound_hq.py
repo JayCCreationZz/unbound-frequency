@@ -160,7 +160,7 @@ class API:
 class HQ(HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("UNBOUND FREQUENCY HQ 2.1 | Windows")
+        self.title("UNBOUND FREQUENCY HQ 2.2 | Windows")
         self.geometry("980x690")
         self.minsize(960, 630)
         self.configure(bg=BG)
@@ -184,8 +184,24 @@ class HQ(HQFeatures, tk.Tk):
                         relief="flat")
         style.map("Treeview", background=[("selected", "#583269")],
                   foreground=[("selected", "#ffffff")])
-        style.configure("TCombobox", padding=8, font=("Segoe UI", 11),
-                        fieldbackground="#efe9f3", foreground="#17101f")
+        style.configure("TCombobox", padding=9, font=("Segoe UI", 10),
+                        fieldbackground="#eee8f2", foreground="#1d1526",
+                        bordercolor="#594569", lightcolor="#594569",
+                        darkcolor="#594569", arrowcolor="#583568")
+        style.map("TCombobox",
+                  fieldbackground=[("readonly", "#eee8f2")],
+                  foreground=[("readonly", "#1d1526")])
+        style.configure("Vertical.TScrollbar", background="#352340",
+                        troughcolor="#15101a", borderwidth=0,
+                        arrowcolor="#d4b0e4")
+        style.configure("Studio.Treeview", background="#17131e",
+                        fieldbackground="#17131e", foreground="#f4ecf6",
+                        rowheight=41, borderwidth=0, font=("Segoe UI", 10))
+        style.configure("Studio.Treeview.Heading", background="#30233a",
+                        foreground="#e4d0ed", relief="flat",
+                        padding=(13, 13), font=("Segoe UI", 10, "bold"))
+        style.map("Studio.Treeview", background=[("selected", "#633777")],
+                  foreground=[("selected", "#ffffff")])
         style.configure("Studio.Horizontal.TProgressbar", troughcolor="#261b31",
                         background=ACCENT, borderwidth=0, thickness=9)
 
@@ -279,6 +295,8 @@ class HQ(HQFeatures, tk.Tk):
         # Never let a signed-out user invoke stale workspace shortcuts.
         for number in range(1, 10):
             self.unbind_all(f"<Control-Key-{number}>")
+        self.unbind_all("<Control-k>")
+        self.unbind_all("<Control-K>")
         self.clear()
         self.status = tk.StringVar(value="SECURE SIGN-IN  /  PRIVATE LABEL OPERATIONS")
         outer = tk.Frame(self, bg=BG)
@@ -347,11 +365,24 @@ class HQ(HQFeatures, tk.Tk):
         top.pack(fill="x")
         brand = tk.Frame(top, bg="#14101b")
         brand.pack(side="left", fill="y")
-        self.label(brand, "UF  /  UNBOUND FREQUENCY", 22, True).pack(anchor="w")
-        self.label(brand, "HQ STUDIO     •     WINDOWS EDITION 2.1", 10, True,
-                   "#d4a1ea").pack(anchor="w", pady=(1, 0))
+        emblem = tk.Canvas(brand, width=55, height=55, bg="#14101b",
+                           highlightthickness=0, bd=0)
+        emblem.pack(side="left", padx=(0, 16))
+        emblem.create_rectangle(2, 2, 53, 53, outline="#8e5da7", width=2)
+        emblem.create_line(12, 13, 12, 33, 25, 43, 37, 33, 37, 13,
+                           fill="#d6a5eb", width=5, capstyle="round",
+                           joinstyle="round")
+        emblem.create_line(22, 25, 44, 25, 44, 13,
+                           fill="#ffffff", width=4)
+        nameplate = tk.Frame(brand, bg="#14101b")
+        nameplate.pack(side="left")
+        self.label(nameplate, "UNBOUND FREQUENCY", 21, True).pack(anchor="w")
+        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.2", 10, True,
+                   "#c58ddc").pack(anchor="w", pady=(1, 0))
         self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
         self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
+        self.button(top, "QUICK SWITCH  Ctrl+K", self.open_quick_switch,
+                    "ghost").pack(side="right", padx=(0, 9))
         tk.Frame(self, bg="#6d427f", height=1).pack(fill="x")
         shell = tk.Frame(self, bg=BG)
         shell.pack(fill="both", expand=True)
@@ -363,6 +394,8 @@ class HQ(HQFeatures, tk.Tk):
         self.init_feature_views(self.workspace)
         self.polish_forms(self.workspace)
         self.install_menu()
+        self.bind_all("<Control-k>", self.open_quick_switch)
+        self.bind_all("<Control-K>", self.open_quick_switch)
         footer = tk.Frame(self, bg="#140f1b", padx=22, pady=11)
         footer.pack(fill="x")
         tk.Label(footer, text="●", bg="#140f1b", fg="#91d7b5",
@@ -373,6 +406,62 @@ class HQ(HQFeatures, tk.Tk):
         self.label(footer, "PRIVATE VAULT  •  NO AUTO-PUBLISHING", 9, True,
                    "#b7a2bf").pack(side="right")
         self.refresh()
+
+    def open_quick_switch(self, _event=None):
+        """Keyboard-accessible section switcher, never a second login surface."""
+        if not getattr(self, "views", None):
+            return
+        if getattr(self, "_quick_switch", None) is not None:
+            try:
+                if self._quick_switch.winfo_exists():
+                    self._quick_switch.lift()
+                    return
+            except tk.TclError:
+                pass
+        dialog = tk.Toplevel(self)
+        self._quick_switch = dialog
+        dialog.title("Go to section")
+        dialog.configure(bg="#1e1728")
+        dialog.geometry("510x430")
+        dialog.transient(self)
+        dialog.grab_set()
+        dialog.bind("<Escape>", lambda _e: dialog.destroy())
+        wrapper = tk.Frame(dialog, bg="#1e1728", padx=24, pady=22)
+        wrapper.pack(fill="both", expand=True)
+        self.label(wrapper, "GO TO SECTION", 17, True).pack(fill="x")
+        self.label(wrapper, "Type a section name, then press Enter.", 10,
+                   "#c8b3d3").pack(fill="x", pady=(3, 14))
+        query = tk.StringVar()
+        search = tk.Entry(wrapper, textvariable=query, font=("Segoe UI", 12),
+                          bg="#100c17", fg="#ffffff",
+                          insertbackground="#ffffff", relief="flat",
+                          highlightthickness=1, highlightbackground="#715083",
+                          highlightcolor="#d8a6e8")
+        search.pack(fill="x", ipady=10)
+        listing = tk.Listbox(wrapper, bg="#130f1b", fg="#e9deed",
+                             selectbackground="#603872", selectforeground="#fff",
+                             relief="flat", bd=0, highlightthickness=0,
+                             font=("Segoe UI", 11), activestyle="none")
+        listing.pack(fill="both", expand=True, pady=(12, 8))
+        def populate(*_args):
+            listing.delete(0, "end")
+            for section, _build in self.tab_labels:
+                if query.get().strip().lower() in section.lower():
+                    listing.insert("end", section)
+            if listing.size():
+                listing.selection_set(0)
+        def select(_event=None):
+            selection = listing.curselection()
+            if selection:
+                self.navigate(listing.get(selection[0]))
+                dialog.destroy()
+        query.trace_add("write", populate)
+        search.bind("<Return>", select)
+        listing.bind("<Double-Button-1>", select)
+        listing.bind("<Return>", select)
+        search.bind("<Down>", lambda _e: listing.focus_set())
+        populate()
+        search.focus_set()
 
     def install_menu(self):
         """Native desktop menu for users who prefer conventional Windows controls."""
