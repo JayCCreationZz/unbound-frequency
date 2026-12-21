@@ -212,6 +212,22 @@ class HQ(HQFeatures, tk.Tk):
         btn.bind("<Leave>", lambda _e: btn.configure(bg=bg, fg=fg))
         return btn
 
+    def polish_forms(self, widget):
+        """Keep Win32 form fields consistent with the dark studio theme."""
+        for child in widget.winfo_children():
+            if isinstance(child, tk.Entry):
+                child.configure(
+                    bg="#120e19", fg="#f6eaf7",
+                    insertbackground="#ffffff", relief="flat",
+                    highlightthickness=1,
+                    highlightbackground="#604575",
+                    highlightcolor="#d1a0ea")
+            elif isinstance(child, tk.Text):
+                child.configure(bg="#120e19", fg="#f6eaf7",
+                                insertbackground="#ffffff",
+                                relief="flat", padx=9, pady=9)
+            self.polish_forms(child)
+
     def clear(self):
         for child in list(self.winfo_children()):
             child.destroy()
@@ -256,29 +272,50 @@ class HQ(HQFeatures, tk.Tk):
 
     def login_screen(self):
         self.clear()
-        self.status = tk.StringVar(
-            value="Private studio: Supabase Auth protects your label.")
-        frame = tk.Frame(self, bg=PANEL, padx=45, pady=35)
-        frame.place(relx=.5, rely=.46, anchor="center", width=580)
-        self.label(frame, "UNBOUND / FREQUENCY", 33, True).pack(fill="x")
+        self.status = tk.StringVar(value="SECURE SIGN-IN  /  PRIVATE LABEL OPERATIONS")
+        outer = tk.Frame(self, bg=BG)
+        outer.pack(fill="both", expand=True)
+        panel = tk.Frame(outer, bg="#1b1323", padx=47, pady=37,
+                         highlightthickness=1, highlightbackground="#684476")
+        panel.place(relx=.5, rely=.48, anchor="center", width=590)
+        self.label(panel, "UNBOUND  /  FREQUENCY", 32, True).pack(
+            fill="x", pady=(0, 4))
+        self.label(panel, "HQ STUDIO  2.1   •   WINDOWS DESKTOP",
+                   11, True, "#d5a4e9").pack(fill="x", pady=(0, 22))
+        tk.Frame(panel, height=2, bg="#86519f").pack(fill="x", pady=(0, 21))
+        self.label(panel, "SIGN IN TO YOUR CONTROL ROOM",
+                   17, True).pack(fill="x", pady=(0, 17))
+        self.label(panel, "STAFF EMAIL", 10, True, "#d6c1df").pack(fill="x")
+        self.email = tk.Entry(panel, font=("Segoe UI", 12), bd=0, relief="flat",
+                              bg="#0e0a13", fg="#ffffff", insertbackground="#ffffff",
+                              highlightthickness=1, highlightbackground="#634378",
+                              highlightcolor="#d7a2ee")
+        self.email.pack(fill="x", ipady=11, pady=(7, 15))
+        self.label(panel, "PASSWORD", 10, True, "#d6c1df").pack(fill="x")
+        self.password = tk.Entry(panel, show="•", font=("Segoe UI", 12),
+                                 bd=0, relief="flat", bg="#0e0a13", fg="#ffffff",
+                                 insertbackground="#ffffff", highlightthickness=1,
+                                 highlightbackground="#634378",
+                                 highlightcolor="#d7a2ee")
+        self.password.pack(fill="x", ipady=11, pady=(7, 18))
+        self.password.bind("<Return>", lambda _e: self.sign_in())
+        self.email.bind("<Return>", lambda _e: self.password.focus_set())
+        self.button(panel, "ENTER THE MANAGEMENT HALL  →",
+                    self.sign_in).pack(fill="x")
         self.label(
-            frame, "WINDOWS HQ 2.0 · AUTHORIZED STAFF ONLY",
-            12, True, ACCENT).pack(fill="x", pady=(0, 24))
-        self.label(frame, "Staff email").pack(fill="x")
-        self.email = tk.Entry(frame, font=("Segoe UI", 12))
-        self.email.pack(fill="x", ipady=9, pady=(3, 12))
-        self.label(frame, "Password").pack(fill="x")
-        self.password = tk.Entry(frame, show="•", font=("Segoe UI", 12))
-        self.password.pack(fill="x", ipady=9, pady=(3, 15))
-        self.button(frame, "SIGN IN TO HQ", self.sign_in).pack(fill="x")
-        self.label(frame,
-                   "Use your existing private Management Hall account. "
-                   "Never enter credentials into an unofficial page.",
-                   10, color=DIM).pack(fill="x", pady=(17, 3))
-        tk.Label(
-            self, textvariable=self.status, bg=BG, fg="#e8beed",
-            font=("Segoe UI", 10), wraplength=800).pack(
-                side="bottom", pady=20)
+            panel, "Private Supabase authentication. Your unreleased recordings "
+                   "stay protected by staff roles and storage permissions.",
+            10, color="#c0aacc").pack(fill="x", pady=(20, 0))
+        actions = tk.Frame(panel, bg="#1b1323")
+        actions.pack(fill="x", pady=(17, 0))
+        self.button(actions, "OPEN WEB MANAGEMENT HALL",
+                    lambda: __import__("webbrowser").open(
+                        "https://jayccreationzz.github.io/unbound-frequency/management.html"),
+                    "ghost").pack(fill="x")
+        tk.Label(outer, textvariable=self.status, bg=BG, fg="#d1b1dc",
+                 font=("Segoe UI", 10), wraplength=900).pack(
+                     side="bottom", pady=20)
+        self.email.focus_set()
 
     def sign_in(self):
         email = self.email.get().strip()
@@ -313,6 +350,7 @@ class HQ(HQFeatures, tk.Tk):
         self.workspace = tk.Frame(shell, bg=BG)
         self.workspace.pack(side="left", fill="both", expand=True)
         self.init_feature_views(self.workspace)
+        self.polish_forms(self.workspace)
         footer = tk.Frame(self, bg="#140f1b", padx=22, pady=11)
         footer.pack(fill="x")
         tk.Label(footer, text="●", bg="#140f1b", fg="#91d7b5",
