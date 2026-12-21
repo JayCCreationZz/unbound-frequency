@@ -16,6 +16,7 @@ import requests
 from tusclient import client as tus_client
 from hq_features import HQFeatures
 from branding import brand_icon
+from updater import BUILD_SHA, VERSION, latest_available_build, compare_builds
 from PIL import ImageTk
 
 URL = "https://pljvovvcfeacrncdhzev.supabase.co"
@@ -380,6 +381,8 @@ class HQ(HQFeatures, tk.Tk):
                    "#c58ddc").pack(anchor="w", pady=(1, 0))
         self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
         self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
+        self.button(top, "CHECK UPDATES", self.check_for_updates,
+                    "secondary").pack(side="right", padx=(0, 9))
         self.button(top, "QUICK SWITCH  Ctrl+K", self.open_quick_switch,
                     "ghost").pack(side="right", padx=(0, 9))
         tk.Frame(self, bg="#6d427f", height=1).pack(fill="x")
@@ -462,6 +465,51 @@ class HQ(HQFeatures, tk.Tk):
         populate()
         search.focus_set()
 
+    def check_for_updates(self):
+        """Check latest Windows Actions artifact; user explicitly controls installation."""
+        if self.busy:
+            self.status.set("Finish the current operation before checking updates.")
+            return
+        self.status.set("Checking GitHub for the latest verified Windows build…")
+        def finished(build):
+            state = compare_builds(BUILD_SHA, build)
+            if state == "unavailable":
+                messagebox.showinfo(
+                    "Unbound Frequency HQ updates",
+                    "No downloadable successful Windows build was found. "
+                    "Your current application remains unchanged.")
+                self.status.set("No downloadable update found.")
+                return
+            current = (BUILD_SHA[:10] if BUILD_SHA else
+                       "Source build (unknown commit)")
+            latest = build["sha"][:10]
+            digest = build.get("digest") or "Not advertised"
+            if state == "current":
+                messagebox.showinfo(
+                    "Unbound Frequency HQ updates",
+                    f"You're on the latest successful build.\\n\\n"
+                    f"Version: {VERSION}\\nBuild: {current}")
+                self.status.set("Windows HQ is up to date.")
+                return
+            if state == "unknown":
+                question = ("Your local source build has no embedded GitHub commit ID, "
+                            "so it cannot be compared automatically.")
+            else:
+                question = "A newer successful Windows HQ build is available."
+            message = (
+                f"{question}\\n\\n"
+                f"Installed build: {current}\\n"
+                f"Latest build: {latest}\\n"
+                f"Artifact: {build['artifact_name']}\\n"
+                f"SHA-256 of ZIP artifact: {digest}\\n\\n"
+                "Open GitHub to download the ZIP? You may be asked to sign in. "
+                "Close HQ before replacing its .exe. No automatic installation occurs."
+            )
+            if messagebox.askyesno("Unbound Frequency HQ updates", message):
+                webbrowser.open(build["url"])
+            self.status.set("Update check completed. No files were changed.")
+        self.run_job(latest_available_build, finished)
+
     def install_menu(self):
         """Native desktop menu for users who prefer conventional Windows controls."""
         import webbrowser
@@ -490,6 +538,8 @@ class HQ(HQFeatures, tk.Tk):
             label="Artwork quality control",
             command=lambda: self.navigate("Artwork QA"))
         tools_menu.add_separator()
+        tools_menu.add_command(label="Check for HQ updates", command=self.check_for_updates)
+        tools_menu.add_separator()
         tools_menu.add_command(
             label="Management Hall (web)", command=lambda: webbrowser.open(
                 "https://jayccreationzz.github.io/unbound-frequency/management.html"))
@@ -501,8 +551,8 @@ class HQ(HQFeatures, tk.Tk):
         help_menu = tk.Menu(menu, tearoff=0)
         help_menu.add_command(
             label="About Unbound Frequency HQ", command=lambda: messagebox.showinfo(
-                "About HQ 2.1",
-                "UNBOUND FREQUENCY HQ 2.1 — Windows\n\n"
+                "About Unbound Frequency HQ",
+                f"UNBOUND FREQUENCY HQ {VERSION} — Windows\\n\\n"
                 "Private record-label operations with Supabase authentication.\n"
                 "Ctrl+1–9 navigates the studio.\n"
                 "Audio uploads are private drafts, not DistroKid releases."))
