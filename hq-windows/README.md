@@ -57,6 +57,18 @@ HQ retains its staff-only database policies, artist identities and separate lore
 
 **Publishing remains separate:** HQ uploads do not automatically send audio to DistroKid or post tracks publicly. Public listening continues on official streaming services.
 
+## Official GitHub Releases (recommended for Windows EXE downloads)
+
+The official Windows HQ release page is:
+https://github.com/JayCCreationZz/unbound-frequency/releases/latest
+
+- **v2.4.0** is the first published GitHub Release and includes a directly downloadable `Unbound-Frequency-HQ.exe` and `SHA256SUMS.txt`.
+- GitHub Releases are a stable, versioned distribution location. Unlike temporary GitHub Actions artifacts, published release assets are not subject to normal Actions artifact expiry.
+- Download the EXE, exit any running HQ instance, replace the old executable, and launch it. The private Supabase catalogue is unchanged.
+- To publish a NEW version in the future, open **Actions → Publish Unbound Frequency HQ Windows Release → Run workflow** and enter an unused semantic version tag such as `v2.5.0`. The workflow builds the Windows EXE, runs offline tests and uploads it with its checksum.
+- Never reuse an existing release version. GitHub Actions uses repository-scoped write permission to publish the release. The executable is not code-signed; the SHA256SUMS checksum verifies download integrity, not publisher identity or safety.
+- GitHub Releases are for Windows application binaries. Music releases and public distribution remain separate from this workflow.
+
 ## Get the latest Windows executable
 
 1. Go to [Build Windows HQ](https://github.com/JayCCreationZz/unbound-frequency/actions/workflows/build-windows-hq.yml).
