@@ -1,0 +1,93 @@
+name: Publish Unbound Frequency HQ Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New release tag (for example v2.5.0)
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-windows-release.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unbound-hq-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish HQ
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.inputs.version || 'v2.4.0' }}
+    steps:
+      - name: Validate version tag
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Version must be vMAJOR.MINOR.PATCH, e.g. v2.5.0"
+          }
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check for existing release
+        shell: pwsh
+        run: |
+          gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            throw "Release already exists. Choose a new version."
+          }
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r hq-windows/requirements.txt
+
+      - name: Run offline application tests
+        run: python -m unittest discover -s hq-windows -p test_*.py -v
+
+      - name: Embed release version and commit
+        shell: pwsh
+        run: |
+          $env:UF_RELEASE_VERSION = $env:RELEASE_TAG.TrimStart('v')
+          python hq-windows/write_build_meta.py
+
+      - name: Generate UF icon
+        run: python hq-windows/branding.py
+
+      - name: Build portable Windows executable
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name Unbound-Frequency-HQ
+          --icon hq-windows/uf-hq.ico
+          --collect-submodules tusclient
+          hq-windows/unbound_hq.py
+
+      - name: Prepare EXE and SHA256SUMS
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item dist/Unbound-Frequency-HQ.exe release/Unbound-Frequency-HQ.exe
+          $digest = (Get-FileHash release/Unbound-Frequency-HQ.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  Unbound-Frequency-HQ.exe" | Out-File release/SHA256SUMS.txt -Encoding ascii
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        run: |
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $notes = "Official portable Windows 10/11 executable for Unbound Frequency HQ $version. Download Unbound-Frequency-HQ.exe and SHA256SUMS.txt. Verify the SHA-256 if desired. This build is not code-signed; Windows SmartScreen may warn. Existing private Supabase music and user accounts are unaffected. Uploading does not distribute releases to DistroKid. Source commit: $env:GITHUB_SHA"
+          gh release create "$env:RELEASE_TAG" "release/Unbound-Frequency-HQ.exe" "release/SHA256SUMS.txt" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Unbound Frequency HQ $version for Windows" --notes "$notes" --latest
