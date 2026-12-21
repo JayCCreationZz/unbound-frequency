@@ -68,3 +68,47 @@ def compare_builds(current_sha, latest):
     if current_sha.lower() == latest["sha"]:
         return "current"
     return "update_available"
+
+def latest_available_installer(session=None):
+    """Prefer permanent GitHub Releases to temporary GitHub Actions artifacts."""
+    requester = session or requests
+    response = requester.get(
+        API + "/releases/latest", headers=HEADERS, timeout=15)
+    if response.status_code == 404:
+        return latest_available_build(requester)
+    response.raise_for_status()
+    release = response.json()
+    exe = next((
+        file for file in release.get("assets", [])
+        if file.get("name") == "Unbound-Frequency-HQ.exe"
+        and file.get("state") == "uploaded"
+    ), None)
+    if exe is None:
+        return latest_available_build(requester)
+    return {
+        "sha": release.get("target_commitish") or "",
+        "version": (release.get("tag_name") or "").lstrip("v"),
+        "url": release.get("html_url")
+               or f"https://github.com/{OWNER}/{REPOSITORY}/releases",
+        "artifact_name": "Unbound-Frequency-HQ.exe",
+        "digest": exe.get("digest") or "",
+        "date": release.get("published_at") or "",
+        "is_release": True,
+    }
+
+
+def compare_installers(current_sha, current_version, available):
+    """Semantic releases outrank action run commits from a different workflow."""
+    if available and available.get("is_release"):
+        def digits(value):
+            values = str(value).split(".")
+            if not values or not all(item.isdigit() for item in values):
+                return None
+            return tuple(int(item) for item in (values + ["0", "0"])[:3])
+        installed = digits(current_version)
+        remote = digits(available.get("version"))
+        if installed is not None and remote is not None:
+            if installed >= remote:
+                return "current"
+            return "update_available"
+    return compare_builds(current_sha, available)
