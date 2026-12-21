@@ -369,15 +369,10 @@ class HQ(HQFeatures, tk.Tk):
         top.pack(fill="x")
         brand = tk.Frame(top, bg="#14101b")
         brand.pack(side="left", fill="y")
-        emblem = tk.Canvas(brand, width=55, height=55, bg="#14101b",
-                           highlightthickness=0, bd=0)
-        emblem.pack(side="left", padx=(0, 16))
-        emblem.create_rectangle(2, 2, 53, 53, outline="#8e5da7", width=2)
-        emblem.create_line(12, 13, 12, 33, 25, 43, 37, 33, 37, 13,
-                           fill="#d6a5eb", width=5, capstyle="round",
-                           joinstyle="round")
-        emblem.create_line(22, 25, 44, 25, 44, 13,
-                           fill="#ffffff", width=4)
+        self._header_icon = ImageTk.PhotoImage(
+            brand_icon().resize((58, 58)))
+        tk.Label(brand, image=self._header_icon, bg="#14101b",
+                 borderwidth=0).pack(side="left", padx=(0, 16))
         nameplate = tk.Frame(brand, bg="#14101b")
         nameplate.pack(side="left")
         self.label(nameplate, "UNBOUND FREQUENCY", 21, True).pack(anchor="w")
