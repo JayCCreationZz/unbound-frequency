@@ -218,6 +218,8 @@ class HQ(HQFeatures, tk.Tk):
 
     def run_job(self, job, finished=None):
         if self.busy:
+            if hasattr(self, "status"):
+                self.status.set("BUSY  /  Finish the current operation first.")
             return False
         self.busy = True
 
@@ -240,7 +242,16 @@ class HQ(HQFeatures, tk.Tk):
     def _fail(self, message):
         self.busy = False
         if hasattr(self, "status"):
-            self.status.set(message)
+            self.status.set("OPERATION FAILED  /  " + message)
+        if hasattr(self, "upload_button") and hasattr(self, "batch_files"):
+            try:
+                if self.batch_files:
+                    self.upload_button.configure(state="normal")
+                    self.upload_hint.configure(
+                        text="Upload interrupted. Review the error before retrying; "
+                             "some files may already exist in the private vault.")
+            except tk.TclError:
+                pass
         messagebox.showerror("Unbound Frequency HQ", message)
 
     def login_screen(self):
