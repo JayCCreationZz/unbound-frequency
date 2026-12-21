@@ -51,7 +51,10 @@ def spectrum_bands(samples, samplerate, bands=SPECTRUM_BARS):
     if not np.any(values):
         return values
     # Preserve quieter frequencies instead of flattening every bar to a peak.
-    values = np.sqrt(values / (np.max(values) + 1e-8))
+    # Make the entire display follow track dynamics, not just frequency balance.
+    rms = float(np.sqrt(np.mean(mono * mono)))
+    loudness = min(1.0, rms * 2.8)
+    values = np.sqrt(values / (np.max(values) + 1e-8)) * loudness
     return np.clip(values, 0, 1)
 
 
