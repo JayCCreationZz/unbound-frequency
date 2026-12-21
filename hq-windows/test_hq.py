@@ -1,6 +1,8 @@
 """Offline non-network tests for Windows HQ 2.0."""
 import pathlib
+import sys
 import tempfile
+import tkinter as tk
 import unittest
 from unittest.mock import Mock, patch
 from PIL import Image
@@ -75,6 +77,33 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(payload["tracklist"][0]["approved"])
         self.assertNotIn("storage_path", str(payload))
         self.assertNotIn("token", str(payload))
+
+class WindowsInterfaceSmokeTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows GUI smoke test")
+    def test_dashboard_navigation_and_upload_screen_construct(self):
+        try:
+            hq = unbound_hq.HQ()
+        except tk.TclError as exc:
+            self.skipTest("CI runner cannot create Tk desktop: " + str(exc))
+        try:
+            hq.api.role = "owner"
+            hq.refresh = lambda: None  # don't access real Supabase in CI
+            hq.load_workspace()
+            self.assertEqual(len(hq.views), 9)
+            self.assertEqual(hq.active_page, "Dashboard")
+            self.assertEqual(len(hq.metric_labels), 4)
+            hq.navigate("Upload Centre")
+            self.assertEqual(hq.active_page, "Upload Centre")
+            self.assertEqual(str(hq.upload_button.cget("state")), "disabled")
+            hq.navigate("Track Vault")
+            self.assertEqual(hq.active_page, "Track Vault")
+            hq.navigate("Release Prep")
+            self.assertEqual(hq.active_page, "Release Prep")
+            with self.assertRaises(ValueError):
+                hq.navigate("This view does not exist")
+        finally:
+            hq.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()
