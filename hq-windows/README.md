@@ -1,6 +1,20 @@
-# UNBOUND FREQUENCY HQ 2.1 — Windows 10/11
+# UNBOUND FREQUENCY HQ 2.3 — Windows 10/11
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
+
+## What's new in HQ 2.3
+
+**A calmer, more professional dark desktop interface** with the established UF monogram, consistent purple/accent colours, and restrained typography. This is a Windows UI refinement, not a public website redesign.
+
+- **Branded application** — official-style UF taskbar icon, Windows EXE icon, and matching header identity.
+- **Quick Switch (Ctrl+K)** — search for any of the nine HQ sections without hunting through navigation.
+- **Refined data tables** — alternating row shades, sortable column headers, horizontal scrolling, better column padding, and stable selected-row handling after refresh.
+- **Better workflow buttons** — predictable primary and secondary actions, aligned in a grid that avoids clipping on typical laptop screens.
+- **Professional edit dialogs** — scrollable forms for long records, fixed Save/Cancel controls, consistent input styling and Escape to dismiss.
+- **Private workspace protection** — no publish-on-upload action or bundled service credentials; authenticated staff permissions are still enforced by Supabase.
+- **Windows GUI checks** — CI tests login scaffolding, sidebar navigation, sorting, the quick switcher, the edit dialog, and icon generation.
+
+**Controls:** Ctrl+1–9 opens each module, Ctrl+K opens Quick Switch, and double-clicking a recording in Track Vault opens a temporary private preview. Use File → Sign Out when finished.
 
 ## What's new in HQ 2.1
 
