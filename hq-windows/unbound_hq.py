@@ -216,7 +216,10 @@ class HQ(HQFeatures, tk.Tk):
     def polish_forms(self, widget):
         """Keep Win32 form fields consistent with the dark studio theme."""
         for child in widget.winfo_children():
-            if isinstance(child, tk.Entry):
+            if isinstance(child, ttk.Entry):
+                # ttk widgets use ttk.Style and do not accept classic Tk -bg/-fg.
+                pass
+            elif isinstance(child, tk.Entry):
                 child.configure(
                     bg="#120e19", fg="#f6eaf7",
                     insertbackground="#ffffff", relief="flat",
