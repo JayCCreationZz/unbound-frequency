@@ -60,7 +60,7 @@ class WaveAnalysis:
     def __init__(self, path, overview_points=650):
         self.path = str(pathlib.Path(path).resolve())
         info = sf.info(self.path)
-        if info.format != "WAV":
+        if info.format not in ("WAV", "WAVEX", "RF64"):
             raise ValueError("This visualiser accepts WAV recordings only.")
         if info.frames < 1 or info.samplerate < 1:
             raise ValueError("The WAV recording is empty or invalid.")
@@ -96,6 +96,8 @@ class WaveAnalysis:
 class VisualizerWindow(tk.Toplevel):
     """Actual pygame WAV playback with position-driven spectrum and waveform."""
     def __init__(self, parent, path, cleanup=None):
+        # Validate the recording before creating a window.
+        analysis = WaveAnalysis(path)
         super().__init__(parent)
         self.cleanup = cleanup
         self._closing = False
@@ -105,15 +107,15 @@ class VisualizerWindow(tk.Toplevel):
         self._duration_done = False
         self._elapsed = 0.0
         self._smoothed = np.zeros(SPECTRUM_BARS, dtype=np.float32)
-        self.analysis = WaveAnalysis(path)
-        self.path = self.analysis.path
+        self.analysis = analysis
+        self.path = analysis.path
         self.title("UNBOUND FREQUENCY / WAV VISUALISER")
         self.geometry("1040x780")
         self.minsize(730, 570)
         self.configure(bg=VIS_BG)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self._build()
-        self.after(100, self._draw_frame)
+        self._timer = self.after(100, self._draw_frame)
 
     def _build(self):
         heading = tk.Frame(self, bg=VIS_PANEL, padx=24, pady=18)
@@ -224,13 +226,15 @@ class VisualizerWindow(tk.Toplevel):
         if self._closing:
             return
         if self._playing and pygame.mixer.get_init():
-            position = pygame.mixer.music.get_pos()
-            if position >= 0:
-                self._elapsed = min(self.analysis.duration, position / 1000)
-            elif not pygame.mixer.music.get_busy():
+            if not pygame.mixer.music.get_busy():
                 self._elapsed = self.analysis.duration
                 self._playing = False
+                self._paused = False
                 self.toggle.configure(text="PLAY WAV")
+            else:
+                position = pygame.mixer.music.get_pos()
+                if position >= 0:
+                    self._elapsed = min(self.analysis.duration, position / 1000)
         current = self._elapsed
         self.readout.configure(
             text=f"{format_clock(current)} / {format_clock(self.analysis.duration)}")
