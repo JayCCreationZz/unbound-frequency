@@ -381,7 +381,7 @@ class HQ(HQFeatures, tk.Tk):
                    "#c58ddc").pack(anchor="w", pady=(1, 0))
         self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
         self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
-        self.button(top, "WAV VISUALISER", self.open_wav_visualizer,
+        self.button(top, "WAV STUDIO", self.open_wav_visualizer,
                     "secondary").pack(side="right", padx=(0, 9))
         self.button(top, "CHECK UPDATES", self.check_for_updates,
                     "secondary").pack(side="right", padx=(0, 9))
