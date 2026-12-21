@@ -15,6 +15,8 @@ from tkinter import messagebox, ttk
 import requests
 from tusclient import client as tus_client
 from hq_features import HQFeatures
+from branding import brand_icon
+from PIL import ImageTk
 
 URL = "https://pljvovvcfeacrncdhzev.supabase.co"
 PUB = "sb_publishable_zlc0xO4dOu2TKI9jl-WQpw_iwKbuN2n"
@@ -160,10 +162,12 @@ class API:
 class HQ(HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("UNBOUND FREQUENCY HQ 2.2 | Windows")
+        self.title("UNBOUND FREQUENCY HQ 2.3 | Windows")
         self.geometry("980x690")
         self.minsize(960, 630)
         self.configure(bg=BG)
+        self._uf_icon = ImageTk.PhotoImage(brand_icon())
+        self.iconphoto(True, self._uf_icon)
         self.api = API()
         self.FORMATS = FORMATS
         self.artists, self.releases, self.tracks = [], [], []
@@ -377,7 +381,7 @@ class HQ(HQFeatures, tk.Tk):
         nameplate = tk.Frame(brand, bg="#14101b")
         nameplate.pack(side="left")
         self.label(nameplate, "UNBOUND FREQUENCY", 21, True).pack(anchor="w")
-        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.2", 10, True,
+        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.3", 10, True,
                    "#c58ddc").pack(anchor="w", pady=(1, 0))
         self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
         self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
