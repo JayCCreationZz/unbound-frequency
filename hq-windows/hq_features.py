@@ -341,6 +341,8 @@ class HQFeatures:
         actions.pack(fill="x")
         self.button(actions, "＋  ADD AUDIO FILES", self.choose_files,
                     "secondary").pack(side="left", padx=(0, 10))
+        self.button(actions, "REMOVE SELECTED", self.remove_selected_file,
+                    "ghost").pack(side="left", padx=(0, 8))
         self.button(actions, "CLEAR QUEUE", self.clear_upload_queue,
                     "ghost").pack(side="left")
         self.upload_button = self.button(
@@ -359,6 +361,19 @@ class HQFeatures:
                    "🔒  All recordings stay private. Uploading never distributes "
                    "music to DistroKid or publishes it on the website.",
                    10, color="#a9c5b5").pack(fill="x", padx=25, pady=(17, 0))
+
+    def remove_selected_file(self):
+        indexes = self.file_list.curselection()
+        if not indexes:
+            return
+        self.batch_files.pop(indexes[0])
+        self.file_list.delete(indexes[0])
+        self.file_text.configure(text=f"{len(self.batch_files)} FILE(S) QUEUED")
+        self.upload_button.configure(
+            state="normal" if self.batch_files else "disabled")
+        if not self.batch_files:
+            self.file_path = ""
+            self.upload_hint.configure(text="Choose audio recordings to begin.")
 
     def clear_upload_queue(self):
         self.batch_files = []
@@ -492,12 +507,18 @@ class HQFeatures:
         self.vault_status.set("All")
         self.vault_status.pack(side="left")
         self.vault_status.bind("<<ComboboxSelected>>", lambda _: self.render_tracks())
-        self.grid(parent, "vault", ("artist", "title", "release", "approval", "format", "size_mb"),
-                  {"title": 270, "artist": 170, "release": 170})
+        tree = self.grid(parent, "vault",
+                         ("artist", "title", "release", "approval", "format", "size_mb"),
+                         {"title": 270, "artist": 170, "release": 170})
+        tree.bind("<Double-Button-1>", lambda _e: self.preview_selected())
+        self.vault_count = self.label(parent, "No tracks loaded", 10,
+                                      color="#bdabcb")
+        self.vault_count.pack(fill="x", padx=20)
         self.actionbar(parent, [
-            ("LISTEN PRIVATELY", self.preview_selected),
-            ("SET REVIEW STAGE", self.approve_selected),
-            ("REFRESH", self.refresh),
+            ("♫  PRIVATE PREVIEW", self.preview_selected),
+            ("✓  REVIEW / APPROVE", self.approve_selected),
+            ("→  RELEASE PREP", lambda: self.navigate("Release Prep")),
+            ("↻  REFRESH", self.refresh),
         ])
 
     def render_tracks(self):
@@ -519,6 +540,10 @@ class HQFeatures:
                          t["approval"], t["mime_type"].split("/")[-1],
                          round(t["file_size"] / 1048576, 1)))
         self.set_rows("vault", rows)
+        if hasattr(self, "vault_count"):
+            self.vault_count.configure(
+                text=f"{len(rows)} of {len(self.tracks)} masters · "
+                     "Double-click a row to listen privately.")
 
     def preview_selected(self):
         t = self.selected_record("vault", self.tracks)
@@ -702,6 +727,18 @@ class HQFeatures:
         if not artist:
             return
         tracks = [x for x in self.tracks if x.get("release_id") == release["id"]]
+        incomplete = [t for t in tracks if t.get("approval") != "approved"]
+        if incomplete or not tracks:
+            detail = (
+                f"{len(incomplete)} track(s) are not approved."
+                if tracks else "There are no private tracks assigned to this release."
+            )
+            if not messagebox.askyesno(
+                "Release preparation check",
+                detail + "\n\nExport a draft checklist anyway? "
+                         "Nothing will be submitted to DistroKid.",
+            ):
+                return
         payload = release_manifest(artist, release, tracks)
         dest = filedialog.asksaveasfilename(
             title="Save local DistroKid preparation manifest",
