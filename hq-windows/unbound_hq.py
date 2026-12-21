@@ -487,8 +487,8 @@ class HQ(HQFeatures, tk.Tk):
             if state == "current":
                 messagebox.showinfo(
                     "Unbound Frequency HQ updates",
-                    f"You're on the latest successful build.\\n\\n"
-                    f"Version: {VERSION}\\nBuild: {current}")
+                    f"You're on the latest successful build.\n\n"
+                    f"Version: {VERSION}\nBuild: {current}")
                 self.status.set("Windows HQ is up to date.")
                 return
             if state == "unknown":
@@ -497,11 +497,11 @@ class HQ(HQFeatures, tk.Tk):
             else:
                 question = "A newer successful Windows HQ build is available."
             message = (
-                f"{question}\\n\\n"
-                f"Installed build: {current}\\n"
-                f"Latest build: {latest}\\n"
-                f"Artifact: {build['artifact_name']}\\n"
-                f"SHA-256 of ZIP artifact: {digest}\\n\\n"
+                f"{question}\n\n"
+                f"Installed build: {current}\n"
+                f"Latest build: {latest}\n"
+                f"Artifact: {build['artifact_name']}\n"
+                f"SHA-256 of ZIP artifact: {digest}\n\n"
                 "Open GitHub to download the ZIP? You may be asked to sign in. "
                 "Close HQ before replacing its .exe. No automatic installation occurs."
             )
@@ -552,7 +552,7 @@ class HQ(HQFeatures, tk.Tk):
         help_menu.add_command(
             label="About Unbound Frequency HQ", command=lambda: messagebox.showinfo(
                 "About Unbound Frequency HQ",
-                f"UNBOUND FREQUENCY HQ {VERSION} — Windows\\n\\n"
+                f"UNBOUND FREQUENCY HQ {VERSION} — Windows\n\n"
                 "Private record-label operations with Supabase authentication.\n"
                 "Ctrl+1–9 navigates the studio.\n"
                 "Audio uploads are private drafts, not DistroKid releases."))
