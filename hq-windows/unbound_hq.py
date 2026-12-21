@@ -163,7 +163,7 @@ class API:
 class HQ(HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("UNBOUND FREQUENCY HQ 2.3 | Windows")
+        self.title("UNBOUND FREQUENCY HQ 2.5 | Windows")
         self.geometry("980x690")
         self.minsize(960, 630)
         self.configure(bg=BG)
@@ -377,10 +377,12 @@ class HQ(HQFeatures, tk.Tk):
         nameplate = tk.Frame(brand, bg="#14101b")
         nameplate.pack(side="left")
         self.label(nameplate, "UNBOUND FREQUENCY", 21, True).pack(anchor="w")
-        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.3", 10, True,
+        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.5", 10, True,
                    "#c58ddc").pack(anchor="w", pady=(1, 0))
         self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
         self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
+        self.button(top, "WAV VISUALISER", self.open_wav_visualizer,
+                    "secondary").pack(side="right", padx=(0, 9))
         self.button(top, "CHECK UPDATES", self.check_for_updates,
                     "secondary").pack(side="right", padx=(0, 9))
         self.button(top, "QUICK SWITCH  Ctrl+K", self.open_quick_switch,
