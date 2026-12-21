@@ -16,7 +16,7 @@ import requests
 from tusclient import client as tus_client
 from hq_features import HQFeatures
 from branding import brand_icon
-from updater import BUILD_SHA, VERSION, latest_available_build, compare_builds
+from updater import BUILD_SHA, VERSION, latest_available_installer, compare_installers
 from PIL import ImageTk
 
 URL = "https://pljvovvcfeacrncdhzev.supabase.co"
@@ -474,7 +474,7 @@ class HQ(HQFeatures, tk.Tk):
             return
         self.status.set("Checking GitHub for the latest verified Windows build…")
         def finished(build):
-            state = compare_builds(BUILD_SHA, build)
+            state = compare_installers(BUILD_SHA, VERSION, build)
             if state == "unavailable":
                 messagebox.showinfo(
                     "Unbound Frequency HQ updates",
@@ -486,6 +486,8 @@ class HQ(HQFeatures, tk.Tk):
                        "Source build (unknown commit)")
             latest = build["sha"][:10]
             digest = build.get("digest") or "Not advertised"
+            version = build.get("version") or "Actions snapshot"
+            asset_type = "EXE" if build.get("is_release") else "ZIP"
             if state == "current":
                 messagebox.showinfo(
                     "Unbound Frequency HQ updates",
@@ -500,17 +502,17 @@ class HQ(HQFeatures, tk.Tk):
                 question = "A newer successful Windows HQ build is available."
             message = (
                 f"{question}\n\n"
-                f"Installed build: {current}\n"
-                f"Latest build: {latest}\n"
-                f"Artifact: {build['artifact_name']}\n"
-                f"SHA-256 of ZIP artifact: {digest}\n\n"
-                "Open GitHub to download the ZIP? You may be asked to sign in. "
-                "Close HQ before replacing its .exe. No automatic installation occurs."
+                f"Installed: {VERSION} ({current})\n"
+                f"Latest: {version} ({latest})\n"
+                f"File: {build[\'artifact_name\']}\n"
+                f"SHA-256 of {asset_type}: {digest}\n\n"
+                "Open GitHub to download? Close HQ before replacing its .exe. "
+                "No automatic installation occurs."
             )
             if messagebox.askyesno("Unbound Frequency HQ updates", message):
                 webbrowser.open(build["url"])
             self.status.set("Update check completed. No files were changed.")
-        self.run_job(latest_available_build, finished)
+        self.run_job(latest_available_installer, finished)
 
     def install_menu(self):
         """Native desktop menu for users who prefer conventional Windows controls."""
