@@ -2,6 +2,17 @@
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
 
+## New in HQ 2.4 — Built-in Update Checker
+
+- In Windows HQ, choose **CHECK UPDATES** in the top toolbar or **Tools → Check for HQ updates**.
+- The application reads GitHub's **latest successful Windows CI build that still has a downloadable artifact**. Failed runs and expired artifacts are excluded.
+- Official GitHub Actions builds now contain their **exact 40-character commit SHA and application version**. The app compares this with the available artifact instead of guessing from a version label.
+- If an update exists, HQ shows the installed and latest build IDs, the official artifact name, and the SHA-256 digest **for the ZIP artifact** when GitHub supplies one.
+- Choose **Yes** to open the exact GitHub Actions run in your browser. Sign in to GitHub if asked, then select **Artifacts → Unbound-Frequency-HQ-Windows**.
+- Close HQ, extract the download and replace your old `.exe`. No Git, PowerShell, or Python installation is required **for normal packaged EXE updates**.
+- Updates are **never auto-installed**. This prevents an unverified download from replacing or running executable code. Local source builds without a stamped commit report that the current version is unknown.
+- The app's Supabase authentication and all protected music data remain unchanged.
+
 ## What's new in HQ 2.3
 
 **A calmer, more professional dark desktop interface** with the established UF monogram, consistent purple/accent colours, and restrained typography. This is a Windows UI refinement, not a public website redesign.
