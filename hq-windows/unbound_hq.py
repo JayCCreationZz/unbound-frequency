@@ -8,6 +8,7 @@ import os
 import pathlib
 import threading
 import uuid
+import webbrowser
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -271,6 +272,7 @@ class HQ(HQFeatures, tk.Tk):
         messagebox.showerror("Unbound Frequency HQ", message)
 
     def login_screen(self):
+        self.config(menu="")
         self.clear()
         self.status = tk.StringVar(value="SECURE SIGN-IN  /  PRIVATE LABEL OPERATIONS")
         outer = tk.Frame(self, bg=BG)
@@ -351,6 +353,7 @@ class HQ(HQFeatures, tk.Tk):
         self.workspace.pack(side="left", fill="both", expand=True)
         self.init_feature_views(self.workspace)
         self.polish_forms(self.workspace)
+        self.install_menu()
         footer = tk.Frame(self, bg="#140f1b", padx=22, pady=11)
         footer.pack(fill="x")
         tk.Label(footer, text="●", bg="#140f1b", fg="#91d7b5",
@@ -361,6 +364,53 @@ class HQ(HQFeatures, tk.Tk):
         self.label(footer, "PRIVATE VAULT  •  NO AUTO-PUBLISHING", 9, True,
                    "#b7a2bf").pack(side="right")
         self.refresh()
+
+    def install_menu(self):
+        """Native desktop menu for users who prefer conventional Windows controls."""
+        import webbrowser
+        menu = tk.Menu(self)
+        file_menu = tk.Menu(menu, tearoff=0)
+        file_menu.add_command(label="Refresh catalogue", command=self.refresh)
+        file_menu.add_separator()
+        file_menu.add_command(label="Sign out", command=self.sign_out)
+        menu.add_cascade(label="File", menu=file_menu)
+
+        view_menu = tk.Menu(menu, tearoff=0)
+        for index, (name, _build) in enumerate(self.tab_labels, start=1):
+            view_menu.add_command(
+                label=name, accelerator=f"Ctrl+{index}",
+                command=lambda page=name: self.navigate(page))
+        menu.add_cascade(label="View", menu=view_menu)
+
+        tools_menu = tk.Menu(menu, tearoff=0)
+        tools_menu.add_command(
+            label="Private upload centre",
+            command=lambda: self.navigate("Upload Centre"))
+        tools_menu.add_command(
+            label="Track approval queue",
+            command=lambda: self.navigate("Track Vault"))
+        tools_menu.add_command(
+            label="Artwork quality control",
+            command=lambda: self.navigate("Artwork QA"))
+        tools_menu.add_separator()
+        tools_menu.add_command(
+            label="Management Hall (web)", command=lambda: webbrowser.open(
+                "https://jayccreationzz.github.io/unbound-frequency/management.html"))
+        tools_menu.add_command(
+            label="DistroKid (web)",
+            command=lambda: webbrowser.open("https://distrokid.com/mymusic/"))
+        menu.add_cascade(label="Tools", menu=tools_menu)
+
+        help_menu = tk.Menu(menu, tearoff=0)
+        help_menu.add_command(
+            label="About Unbound Frequency HQ", command=lambda: messagebox.showinfo(
+                "About HQ 2.1",
+                "UNBOUND FREQUENCY HQ 2.1 — Windows\n\n"
+                "Private record-label operations with Supabase authentication.\n"
+                "Ctrl+1–9 navigates the studio.\n"
+                "Audio uploads are private drafts, not DistroKid releases."))
+        menu.add_cascade(label="Help", menu=help_menu)
+        self.config(menu=menu)
 
     def sign_out(self):
         self.api = API()
