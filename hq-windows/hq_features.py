@@ -256,98 +256,181 @@ class HQFeatures:
                    color="#c4aacd").pack(fill="x", padx=20, pady=15)
 
     def build_upload(self, parent):
-        self.section(parent, "MULTI-TRACK UPLOAD CENTRE",
-                     "Import WAV, FLAC, MP3, AIFF or M4A masters. Files remain private.")
-        body = tk.Frame(parent, bg="#211629", padx=18, pady=15)
-        body.pack(fill="x", padx=18)
-        self.label(body, "Artist").pack(anchor="w")
+        self.section(parent, "UPLOAD CENTRE",
+                     "01  Select artist   →   02  Select recordings   →   03  Save private drafts")
+        shell = tk.Frame(parent, bg="#1c1425", padx=22, pady=20)
+        shell.pack(fill="x", padx=25, pady=(0, 8))
+        self.label(shell, "DESTINATION  /  PRIVATE MASTER VAULT",
+                   12, True, "#d8a5ed").pack(anchor="w", pady=(0, 10))
+        self.label(shell, "Artist", 11, True).pack(anchor="w")
         self.artist_var = tk.StringVar()
-        self.artist_box = ttk.Combobox(body, textvariable=self.artist_var, state="readonly")
-        self.artist_box.pack(fill="x", pady=(2, 10))
-        self.artist_box.bind("<<ComboboxSelected>>", lambda _: self.update_releases())
-        self.label(body, "Album / EP").pack(anchor="w")
+        self.artist_box = ttk.Combobox(
+            shell, textvariable=self.artist_var, state="readonly", width=42)
+        self.artist_box.pack(fill="x", pady=(4, 14))
+        self.artist_box.bind("<<ComboboxSelected>>",
+                             lambda _e: self.update_releases())
+        self.label(shell, "Album / EP  ·  optional", 11, True).pack(anchor="w")
         self.release_var = tk.StringVar()
-        self.release_box = ttk.Combobox(body, textvariable=self.release_var, state="readonly")
-        self.release_box.pack(fill="x", pady=(2, 10))
-        self.label(body, "Track title (single-file uploads only)").pack(anchor="w")
-        self.track_title = tk.Entry(body)
-        self.track_title.pack(fill="x", pady=(2, 10), ipady=7)
+        self.release_box = ttk.Combobox(
+            shell, textvariable=self.release_var, state="readonly", width=42)
+        self.release_box.pack(fill="x", pady=(4, 14))
+        self.label(shell, "Custom title  ·  single upload only", 11, True).pack(anchor="w")
+        self.track_title = tk.Entry(shell, font=("Segoe UI", 11),
+                                    bg="#110e17", fg="#fff", insertbackground="#fff",
+                                    relief="flat", highlightthickness=1,
+                                    highlightbackground="#654779")
+        self.track_title.pack(fill="x", ipady=10, pady=(4, 16))
         self.batch_files = []
         self.file_path = ""
-        self.file_text = self.label(body, "No audio files selected", 10, color="#c5b1cd")
-        self.file_text.pack(fill="x", pady=(4, 10))
-        self.actionbar(body, [
-            ("CHOOSE MULTIPLE AUDIO FILES", self.choose_files),
-            ("UPLOAD PRIVATE MASTERS", self.start_batch_upload),
-        ])
-        self.upload_progress = ttk.Progressbar(parent, orient="horizontal",
-                                              mode="determinate", maximum=100)
-        self.upload_progress.pack(fill="x", padx=19, pady=14)
-        self.label(parent, "Every recording starts as a draft. "
-                   "DistroKid publishing is a separate step.", 10,
-                   color="#c6b6cb").pack(fill="x", padx=20)
+        self.file_text = self.label(
+            shell, "NO AUDIO IN QUEUE", 10, True, "#c6b6cf")
+        self.file_text.pack(anchor="w", pady=(0, 6))
+        self.file_list = tk.Listbox(
+            shell, height=5, selectmode="browse", bg="#100d16",
+            fg="#e7d7ee", bd=0, highlightthickness=1,
+            highlightbackground="#5b4269", selectbackground="#653a7a",
+            font=("Segoe UI", 10))
+        self.file_list.pack(fill="x", pady=(0, 13))
+        actions = tk.Frame(shell, bg=shell.cget("bg"))
+        actions.pack(fill="x")
+        self.button(actions, "＋  ADD AUDIO FILES", self.choose_files,
+                    "secondary").pack(side="left", padx=(0, 10))
+        self.button(actions, "CLEAR QUEUE", self.clear_upload_queue,
+                    "ghost").pack(side="left")
+        self.upload_button = self.button(
+            actions, "UPLOAD PRIVATE DRAFTS →", self.start_batch_upload)
+        self.upload_button.pack(side="right")
+        self.upload_button.configure(state="disabled")
+        self.upload_progress = ttk.Progressbar(
+            parent, orient="horizontal", mode="determinate", maximum=100,
+            style="Studio.Horizontal.TProgressbar")
+        self.upload_progress.pack(fill="x", padx=25, pady=(19, 10))
+        self.upload_hint = self.label(
+            parent, "Choose an artist and one or more recordings to begin.",
+            10, color="#beaace")
+        self.upload_hint.pack(fill="x", padx=25)
+        self.label(parent,
+                   "🔒  All recordings stay private. Uploading never distributes "
+                   "music to DistroKid or publishes it on the website.",
+                   10, color="#a9c5b5").pack(fill="x", padx=25, pady=(17, 0))
 
-    def choose_files(self):
-        FORMATS = self.FORMATS
-        paths = filedialog.askopenfilenames(
-            title="Choose private Unbound Frequency masters",
-            filetypes=[("Audio files", "*.wav *.flac *.mp3 *.aiff *.aif *.m4a"),
-                       ("All files", "*.*")]
-        )
-        chosen = [p for p in paths if pathlib.Path(p).suffix.lower() in FORMATS]
-        self.batch_files = chosen
-        if chosen:
-            self.file_path = chosen[0]
-            self.file_text.configure(text=f"{len(chosen)} audio file(s) selected")
-            if len(chosen) == 1 and not self.track_title.get():
-                self.track_title.insert(0, pathlib.Path(chosen[0]).stem)
-
-    def start_batch_upload(self):
-        if self.api.role not in ("owner", "editor"):
-            messagebox.showerror("Permission denied", "Staff role cannot upload private audio.")
-            return
-        if not self.batch_files:
-            messagebox.showinfo("Choose audio", "Select WAV, FLAC or MP3 masters first.")
-            return
-        artist = next((a for a in self.artists if a["name"] == self.artist_var.get()), None)
-        if not artist:
-            messagebox.showinfo("Choose artist", "Select the intended artist.")
-            return
-        release = next((r for r in self.releases if
-                        r["artist_id"] == artist["id"] and
-                        r["title"] == self.release_var.get()), None)
-        FORMATS = self.FORMATS
-        tasks = list(self.batch_files)
-        override = self.track_title.get().strip()
+    def clear_upload_queue(self):
+        self.batch_files = []
+        self.file_path = ""
+        self.file_list.delete(0, "end")
+        self.file_text.configure(text="NO AUDIO IN QUEUE")
+        self.upload_hint.configure(
+            text="Choose an artist and one or more recordings to begin.")
+        self.upload_button.configure(state="disabled")
         self.upload_progress["value"] = 0
 
+    def choose_files(self):
+        paths = filedialog.askopenfilenames(
+            title="Add audio masters to your private upload queue",
+            filetypes=[
+                ("Music masters", "*.wav *.flac *.mp3 *.aiff *.aif *.m4a"),
+                ("All files", "*.*"),
+            ],
+        )
+        if not paths:
+            return
+        accepted = [
+            p for p in paths if pathlib.Path(p).suffix.lower() in self.FORMATS
+        ]
+        self.batch_files = list(dict.fromkeys(self.batch_files + accepted))
+        self.file_list.delete(0, "end")
+        total = 0
+        for path in self.batch_files:
+            file = pathlib.Path(path)
+            total += file.stat().st_size if file.exists() else 0
+            self.file_list.insert("end", file.name)
+        if self.batch_files:
+            self.file_path = self.batch_files[0]
+        self.file_text.configure(
+            text=f"{len(self.batch_files)} FILE(S) QUEUED   /   "
+                 f"{total / 1048576:.1f} MB TOTAL")
+        self.upload_hint.configure(
+            text="Review the artist, release and filenames before saving private drafts.")
+        self.upload_button.configure(
+            state="normal" if self.batch_files else "disabled")
+        if len(self.batch_files) == 1 and not self.track_title.get():
+            self.track_title.insert(0, pathlib.Path(self.batch_files[0]).stem)
+
+    def start_batch_upload(self):
+        if self.busy:
+            self.status.set("Another HQ operation is running. Finish it first.")
+            return
+        if self.api.role not in ("owner", "editor"):
+            messagebox.showerror("Permission denied",
+                                 "Only Owner and Editor can upload private masters.")
+            return
+        if not self.batch_files:
+            messagebox.showinfo("Upload queue", "Add audio masters first.")
+            return
+        artist = next(
+            (a for a in self.artists if a["name"] == self.artist_var.get()),
+            None)
+        if not artist:
+            messagebox.showwarning("Select artist", "Choose the intended artist.")
+            return
+        release = next(
+            (r for r in self.releases
+             if r["artist_id"] == artist["id"]
+             and r["title"] == self.release_var.get()),
+            None)
+        tasks = list(self.batch_files)
+        override = self.track_title.get().strip()
+        if len(tasks) == 1 and override and len(override) > 250:
+            messagebox.showwarning("Title", "Maximum 250 characters.")
+            return
+        for path in tasks:
+            f = pathlib.Path(path)
+            if not f.is_file() or f.stat().st_size == 0:
+                messagebox.showerror("Invalid audio",
+                                     f"Missing or empty recording: {f.name}")
+                return
+            if f.suffix.lower() not in self.FORMATS:
+                messagebox.showerror("Unsupported audio", f.name)
+                return
+        destination = release["title"] if release else "Unassigned"
+        summary = (
+            f"Artist: {artist['name']}\n"
+            f"Release: {destination}\n"
+            f"Recordings: {len(tasks)}\n\n"
+            "Save these recordings as PRIVATE drafts?\n"
+            "Nothing will be submitted to DistroKid."
+        )
+        if not messagebox.askyesno("Confirm private upload", summary):
+            return
+        self.upload_progress["value"] = 0
+        self.upload_button.configure(state="disabled")
+        self.upload_hint.configure(text="Uploading securely to Supabase…")
         def work():
-            result = []
-            for i, path in enumerate(tasks):
+            completed = []
+            for i, path in enumerate(tasks, start=1):
                 ext = pathlib.Path(path).suffix.lower()
-                if ext not in FORMATS:
-                    raise ValueError("Unsupported audio format: " + ext)
-                if not pathlib.Path(path).is_file() or pathlib.Path(path).stat().st_size == 0:
-                    raise ValueError("Missing or empty audio file: " + pathlib.Path(path).name)
-                title = override if len(tasks) == 1 and override else pathlib.Path(path).stem
-                if not 1 <= len(title) <= 250:
-                    raise ValueError("Track title exceeds 250 characters.")
-                # API performs authenticated resumable upload and writes metadata.
-                self.api.upload_master(path, artist["id"], release["id"] if release else None,
-                                       title, FORMATS[ext])
-                result.append(title)
-                completed = (i + 1) / len(tasks) * 100
-                self.after(0, lambda n=completed: self.upload_progress.configure(value=n))
-            return result
-
+                title = (override if len(tasks) == 1 and override
+                         else pathlib.Path(path).stem)
+                self.api.upload_master(
+                    path, artist["id"], release["id"] if release else None,
+                    title, self.FORMATS[ext])
+                completed.append(title)
+                percent = i / len(tasks) * 100
+                self.after(0, lambda n=percent:
+                           self.upload_progress.configure(value=n))
+            return completed
         def done(titles):
-            self.status.set(f"{len(titles)} private draft(s) uploaded. Not published.")
-            self.batch_files = []
-            self.file_text.configure(text="No audio files selected")
+            self.clear_upload_queue()
+            self.upload_progress["value"] = 100
             self.track_title.delete(0, "end")
+            self.status.set(
+                f"SUCCESS  /  {len(titles)} private draft(s) uploaded — not published")
+            self.upload_hint.configure(
+                text="Upload complete. Open Track Vault to review your recordings.")
             self.refresh()
-
-        self.run_job(work, done)
+            self.navigate("Track Vault")
+        if not self.run_job(work, done):
+            self.upload_button.configure(state="normal")
 
     def build_track_vault(self, parent):
         self.section(parent, "PRIVATE TRACK VAULT",
