@@ -3,7 +3,8 @@ import unittest
 from unittest.mock import Mock
 
 from updater import (
-    ARTIFACT_NAME, compare_builds, latest_available_build, validate_sha,
+    ARTIFACT_NAME, compare_builds, compare_installers,
+    latest_available_build, latest_available_installer, validate_sha,
 )
 
 SHA_OLD = "1" * 40
@@ -59,6 +60,30 @@ class UpdateTests(unittest.TestCase):
         ]}
         session.get.side_effect = [listing, expired, valid]
         self.assertEqual(latest_available_build(session)["sha"], SHA_OLD)
+
+    def test_semantic_release_version_prevents_downgrade(self):
+        release = {"is_release": True, "version": "2.4.0", "sha": SHA_OLD}
+        self.assertEqual(compare_installers(SHA_NEW, "2.5.0", release), "current")
+        self.assertEqual(compare_installers(SHA_OLD, "2.3.0", release),
+                         "update_available")
+
+    def test_installer_prefers_permanent_release(self):
+        fake = Mock()
+        release = Mock(status_code=200)
+        release.json.return_value = {
+            "tag_name": "v2.5.0", "target_commitish": SHA_NEW,
+            "html_url": "https://github.com/JayCCreationZz/unbound-frequency/releases/tag/v2.5.0",
+            "assets": [{
+                "name": "Unbound-Frequency-HQ.exe",
+                "state": "uploaded",
+                "digest": "sha256:" + "a" * 64,
+            }],
+        }
+        fake.get.return_value = release
+        latest = latest_available_installer(fake)
+        self.assertTrue(latest["is_release"])
+        self.assertEqual(latest["version"], "2.5.0")
+        self.assertEqual(fake.get.call_count, 1)
 
     def test_unavailable_when_no_artifacts(self):
         session = Mock()
