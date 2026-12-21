@@ -537,6 +537,9 @@ class HQ(HQFeatures, tk.Tk):
         tools_menu.add_command(
             label="Artwork quality control",
             command=lambda: self.navigate("Artwork QA"))
+        tools_menu.add_command(
+            label="WAV visualiser (local)",
+            command=self.open_wav_visualizer)
         tools_menu.add_separator()
         tools_menu.add_command(label="Check for HQ updates", command=self.check_for_updates)
         tools_menu.add_separator()
