@@ -532,6 +532,9 @@ class HQ(HQFeatures, tk.Tk):
         menu.add_cascade(label="View", menu=view_menu)
 
         tools_menu = tk.Menu(menu, tearoff=0)
+        tools_menu.add_command(label="Add artist", command=self.add_artist)
+        tools_menu.add_command(label="Add album", command=self.add_album)
+        tools_menu.add_separator()
         tools_menu.add_command(
             label="Private upload centre",
             command=lambda: self.navigate("Upload Centre"))
@@ -572,7 +575,7 @@ class HQ(HQFeatures, tk.Tk):
         self.applications, self.tasks = [], []
         self.login_screen()
 
-    def refresh(self):
+    def refresh(self, finished=None):
         self.status.set("Synchronising private label catalogue…")
 
         def load():
@@ -585,7 +588,12 @@ class HQ(HQFeatures, tk.Tk):
             applications, tasks = self.refresh_feature_data()
             return artists, releases, tracks, applications, tasks
 
-        self.run_job(load, self._apply_catalogue)
+        def applied(result):
+            self._apply_catalogue(result)
+            if finished:
+                finished()
+
+        self.run_job(load, applied)
 
     def _apply_catalogue(self, result):
         self.artists, self.releases, self.tracks = result[:3]

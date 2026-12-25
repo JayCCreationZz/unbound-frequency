@@ -7,6 +7,7 @@ import csv
 import datetime
 import json
 import pathlib
+import re
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
@@ -24,6 +25,9 @@ PRIORITY = ("low", "normal", "high")
 TASK_STATUS = ("todo", "in_progress", "blocked", "done")
 APPROVAL = ("draft", "review", "approved", "rejected")
 KINDS = ("single", "ep", "album", "other")
+ARTIST_STATUSES = ("official", "development", "archived")
+SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+NEW_ARTIST_OPTION = "＋  Add a new artist…"
 
 
 def validate_artwork(path):
@@ -38,6 +42,95 @@ def validate_artwork(path):
         "approved_dimensions": valid,
         "message": ("3000 × 3000 dimensions OK" if valid
                     else "Not a 3000 × 3000 JPG/PNG — check distributor requirements"),
+    }
+
+
+def slugify_artist_name(name):
+    """Build a URL-safe artist slug from a display name."""
+    text = re.sub(r"[^a-z0-9]+", "-", str(name or "").strip().lower())
+    return text.strip("-")[:120].strip("-")
+
+
+def _utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def artist_insert_payload(data, existing_artists=None):
+    """Validate and normalise a manually entered artist for uf_managed_artists."""
+    name = str(data.get("name") or "").strip()
+    slug = str(data.get("slug") or "").strip().lower() or slugify_artist_name(name)
+    genre = str(data.get("genre") or "").strip()
+    status = str(data.get("status") or "development").strip() or "development"
+    notes = str(data.get("owner_notes") or "").strip()
+    url = str(data.get("public_profile_url") or "").strip() or None
+    if not 2 <= len(name) <= 200:
+        raise ValueError("Artist name must be 2–200 characters.")
+    if not 2 <= len(slug) <= 120 or not SLUG_PATTERN.match(slug):
+        raise ValueError(
+            "Artist slug must be 2–120 characters of lowercase letters, numbers or hyphens.")
+    if status not in ARTIST_STATUSES:
+        raise ValueError("Choose a valid artist status.")
+    if url and not url.startswith("https://"):
+        raise ValueError("Public profile URL must use HTTPS.")
+    existing = existing_artists or []
+    if any(str(artist.get("slug") or "").lower() == slug for artist in existing):
+        raise ValueError("An artist with this slug already exists.")
+    if any(str(artist.get("name") or "").strip().lower() == name.lower()
+           for artist in existing):
+        raise ValueError("An artist with this name already exists.")
+    return {
+        "slug": slug,
+        "name": name,
+        "genre": genre,
+        "status": status,
+        "owner_notes": notes,
+        "public_profile_url": url,
+        "updated_at": _utc_now(),
+    }
+
+
+def release_insert_payload(data, artists, existing_releases=None):
+    """Validate and normalise a manually entered album/release for uf_managed_releases."""
+    artist_name = str(data.get("artist") or "").strip()
+    if not artist_name or artist_name == NEW_ARTIST_OPTION:
+        raise ValueError("Choose an existing artist, or add a new artist first.")
+    artist = next((item for item in artists if item.get("name") == artist_name), None)
+    if artist is None:
+        raise ValueError("Choose an existing artist, or add a new artist first.")
+    title = str(data.get("title") or "").strip()
+    if not 1 <= len(title) <= 240:
+        raise ValueError("Album title must be 1–240 characters.")
+    kind = str(data.get("release_kind") or "album").strip() or "album"
+    if kind not in KINDS:
+        raise ValueError("Choose a valid release type.")
+    status = str(data.get("status") or "planning").strip() or "planning"
+    if status not in STATUS:
+        raise ValueError("Choose a valid production stage.")
+    planned = data.get("planned_date") or None
+    if planned == "":
+        planned = None
+    if planned:
+        datetime.date.fromisoformat(str(planned))
+    distributor = str(data.get("distributor") or "").strip()
+    url = str(data.get("distribution_url") or "").strip() or None
+    notes = str(data.get("private_notes") or "").strip()
+    if url and not url.startswith("https://"):
+        raise ValueError("Streaming URL must use HTTPS.")
+    existing = existing_releases or []
+    if any(item.get("artist_id") == artist["id"]
+           and str(item.get("title") or "").strip().lower() == title.lower()
+           for item in existing):
+        raise ValueError("This artist already has an album or release with that title.")
+    return {
+        "artist_id": artist["id"],
+        "title": title,
+        "release_kind": kind,
+        "status": status,
+        "planned_date": planned,
+        "distributor": distributor,
+        "distribution_url": url,
+        "private_notes": notes,
+        "updated_at": _utc_now(),
     }
 
 
@@ -286,7 +379,7 @@ class HQFeatures:
 
     def build_dashboard(self, parent):
         self.section(parent, "LABEL CONTROL ROOM",
-                     "Your release pipeline, private catalogue and next actions at a glance.")
+                     "Your artist roster, albums, private catalogue and next actions at a glance.")
         cards = tk.Frame(parent, bg="#0d0912")
         cards.pack(fill="x", padx=25, pady=(5, 15))
         stats = [
@@ -703,14 +796,49 @@ class HQFeatures:
 
     def build_artists(self, parent):
         self.section(parent, "ARTIST MANAGEMENT",
-                     "Eight separate universes; keep approved identities and lore intact.")
+                     "Add artists to the private roster. Keep approved identities and lore intact.")
         self.grid(parent, "artists", ("name", "genre", "stage"),
                   {"name": 230, "genre": 270})
         self.actionbar(parent, [
+            ("ADD ARTIST", self.add_artist),
+            ("ADD ALBUM FOR SELECTED", self.add_album_for_selected_artist),
             ("EDIT SELECTED", self.edit_artist),
             ("VIEW PUBLIC ARTIST", self.open_artist),
             ("REFRESH", self.refresh),
         ])
+
+    def artist_fields(self):
+        return [
+            {"key": "name", "label": "Artist name", "required": True},
+            {"key": "slug", "label": "Slug  ·  leave blank to generate from the name"},
+            {"key": "genre", "label": "Genre"},
+            {"key": "status", "label": "Status", "options": ARTIST_STATUSES},
+            {"key": "public_profile_url", "label": "Public profile URL"},
+            {"key": "owner_notes", "label": "Private notes", "multiline": True},
+        ]
+
+    def add_artist(self, continue_to_album=False):
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "This role cannot add artists.")
+        created = {}
+
+        def save(data):
+            payload = artist_insert_payload(data, self.artists)
+            created["name"] = payload["name"]
+            return self.api.insert("uf_managed_artists", payload)
+
+        def after_save():
+            if continue_to_album and created.get("name"):
+                self.add_album(created["name"])
+
+        self.editor_dialog(
+            "Add artist", self.artist_fields(), {"status": "development"}, save,
+            after_save=after_save if continue_to_album else None)
+
+    def add_album_for_selected_artist(self):
+        artist = self.selected_record("artists", self.artists)
+        if artist:
+            self.add_album(artist["name"])
 
     def edit_artist(self):
         artist = self.selected_record("artists", self.artists)
@@ -740,18 +868,19 @@ class HQFeatures:
 
     def build_releases(self, parent):
         self.section(parent, "RELEASE PLANNER",
-                     "Manage production stages and dates. Internal changes don't auto-publish.")
+                     "Add albums and other releases, then manage production stages and dates. Internal changes don't auto-publish.")
         self.grid(parent, "releases", ("title", "artist", "stage", "date"),
                   {"title": 280, "artist": 210})
         self.actionbar(parent, [
-            ("ADD RELEASE", self.add_release),
+            ("ADD ALBUM", self.add_album),
+            ("ADD ARTIST", self.add_artist),
             ("EDIT RELEASE", self.edit_release),
             ("OPEN DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
         ])
 
     def release_fields(self):
         return [
-            {"key": "title", "label": "Release title", "required": True},
+            {"key": "title", "label": "Album / release title", "required": True},
             {"key": "release_kind", "label": "Release type", "options": KINDS},
             {"key": "status", "label": "Production stage", "options": STATUS},
             {"key": "planned_date", "label": "Planned YYYY-MM-DD", "date": True},
@@ -761,20 +890,40 @@ class HQFeatures:
         ]
 
     def add_release(self):
+        """Keep the previous action name available for existing HQ shortcuts."""
+        return self.add_album()
+
+    def add_album(self, artist_name=None):
         if self.api.role not in ("owner", "editor"):
-            return messagebox.showerror("Not authorised", "This role cannot add releases.")
-        artist_names = [a["name"] for a in self.artists]
-        fields = [{"key": "artist", "label": "Artist", "options": artist_names,
-                   "required": True}] + self.release_fields()
+            return messagebox.showerror("Not authorised", "This role cannot add albums.")
+        if not self.artists:
+            if messagebox.askyesno(
+                    "Add an artist first",
+                    "Albums belong to an artist on the private roster.\n\n"
+                    "Add an artist now?"):
+                self.add_artist(continue_to_album=True)
+            return
+        artist_names = [a["name"] for a in self.artists] + [NEW_ARTIST_OPTION]
+        fields = [{"key": "artist", "label": "Artist  ·  choose a roster name or add a new artist",
+                   "options": artist_names, "required": True}] + self.release_fields()
+        defaults = {"release_kind": "album", "status": "planning"}
+        if artist_name and artist_name in artist_names:
+            defaults["artist"] = artist_name
+
+        def intercept(data, win):
+            if data.get("artist") != NEW_ARTIST_OPTION:
+                return False
+            win.grab_release()
+            win.destroy()
+            self.add_artist(continue_to_album=True)
+            return True
 
         def save(data):
-            a = next(x for x in self.artists if x["name"] == data.pop("artist"))
-            data["artist_id"] = a["id"]
-            data["release_kind"] = data.get("release_kind") or "other"
-            data["status"] = data.get("status") or "planning"
-            return self.api.insert("uf_managed_releases", data)
+            return self.api.insert(
+                "uf_managed_releases",
+                release_insert_payload(data, self.artists, self.releases))
 
-        self.editor_dialog("Add release", fields, {"release_kind": "album", "status": "planning"}, save)
+        self.editor_dialog("Add album", fields, defaults, save, intercept=intercept)
 
     def edit_release(self):
         r = self.selected_record("releases", self.releases)
@@ -907,11 +1056,12 @@ class HQFeatures:
         except Exception as e:
             messagebox.showerror("Artwork check failed", str(e))
 
-    def editor_dialog(self, title, fields, record, writer):
+    def editor_dialog(self, title, fields, record, writer, intercept=None, after_save=None):
         """Generic safe metadata editor; server-side RLS authorises actual writes."""
         if self.api.role not in ("owner", "editor", "reviewer"):
             return messagebox.showerror("Access", "Staff login required.")
-        if self.api.role == "reviewer" and title.startswith(("Artist", "Release", "Add release")):
+        if self.api.role == "reviewer" and title.startswith(
+                ("Artist", "Release", "Add release", "Add artist", "Add album")):
             return messagebox.showerror("Access", "Reviewers cannot edit artist or release data.")
         win = tk.Toplevel(self)
         win.title(title + " · Unbound Frequency HQ")
@@ -926,8 +1076,10 @@ class HQFeatures:
         controls = {}
         header = tk.Frame(win, bg="#201629", padx=25, pady=17)
         header.pack(fill="x")
-        self.label(header, "EDIT PRIVATE LABEL RECORD", 10, True,
-                   "#c49bda").pack(fill="x")
+        heading = ("CREATE PRIVATE LABEL RECORD"
+                   if title.lower().startswith("add")
+                   else "EDIT PRIVATE LABEL RECORD")
+        self.label(header, heading, 10, True, "#c49bda").pack(fill="x")
         self.label(header, title, 22, True).pack(fill="x", pady=(4, 0))
         area = tk.Frame(win, bg="#17111f")
         area.pack(fill="both", expand=True)
@@ -966,6 +1118,13 @@ class HQFeatures:
             for f in fields:
                 w = controls[f["key"]]
                 v = w.get("1.0", "end").strip() if isinstance(w, tk.Text) else w.get().strip()
+                data[f["key"]] = v
+            if intercept and intercept(data, win):
+                return
+            data = {}
+            for f in fields:
+                w = controls[f["key"]]
+                v = w.get("1.0", "end").strip() if isinstance(w, tk.Text) else w.get().strip()
                 if f.get("required") and not v:
                     return messagebox.showwarning("Required", f["label"] + " is required.", parent=win)
                 if f.get("date") and v:
@@ -989,7 +1148,7 @@ class HQFeatures:
                 if win.winfo_exists():
                     win.grab_release()
                     win.destroy()
-                self.refresh()
+                self.refresh(after_save)
             self.run_job(lambda: writer(data), completed)
 
         self.polish_forms(body)
