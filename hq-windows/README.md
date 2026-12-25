@@ -62,17 +62,38 @@ HQ retains its staff-only database policies, artist identities and separate lore
 
 | Module | Included |
 |---|---|
-| Dashboard | Eight-artist roster, albums, private track counts and reviews |
+| Dashboard | Artist roster, albums, private track counts and reviews |
 | Upload Centre | Multiple WAV, FLAC, MP3, AIFF and M4A uploads, associate with artist/release |
 | Private Track Vault | Filter by artist/title and approval stage; play through expiring signed URLs |
-| Artist Manager | Review artists and update internal genre, status and notes |
-| Release Planner | Create and edit album/EP projects, production stages and target dates |
+| Artist Manager | Add artists manually, then review and update internal genre, status and notes |
+| Release Planner | Add albums manually for an existing or newly added artist, then edit production stages and dates |
 | Applications | Read private applicant queue, update review status and notes |
 | Tasks | Create and update work items, priorities, deadlines and statuses |
 | DistroKid Release Prep | Download local release metadata manifest, view approval status |
 | Artwork QA | Inspect local album cover JPG/PNG and validate 3000×3000 dimensions |
 
 **Publishing remains separate:** HQ uploads do not automatically send audio to DistroKid or post tracks publicly. Public listening continues on official streaming services.
+
+## Add artists and albums manually
+
+Owner and Editor accounts can add private catalogue records from Windows HQ. Reviewers can read the roster but cannot create artists or albums. These records stay in the private Supabase Management Hall; they are **not** published to the public website.
+
+**Add an artist**
+1. Open **Artists** (Ctrl+4) or choose **Tools → Add artist**.
+2. Click **ADD ARTIST**.
+3. Enter the artist name. Leave **Slug** blank to generate one from the name, or type a lowercase hyphenated slug.
+4. Optionally add genre, status (`development` by default), a public HTTPS profile URL and private notes.
+5. Click **SAVE CHANGES**. HQ writes the artist to `uf_managed_artists` and refreshes the roster, dashboard counts, Upload Centre artist list and album artist dropdown.
+
+**Add an album**
+1. Open **Releases** (Ctrl+5) or choose **Tools → Add album**. You can also select an artist on the Artists page and click **ADD ALBUM FOR SELECTED**.
+2. Click **ADD ALBUM**.
+3. Choose an existing artist, or choose **＋ Add a new artist…** to create the artist first. After that artist is saved, HQ reopens the album form with the new artist selected.
+4. Enter the album title. Release type defaults to **album**; you can also choose single, EP or other.
+5. Optionally set production stage, planned date, distributor, streaming URL and private notes.
+6. Click **SAVE CHANGES**. HQ writes the release to `uf_managed_releases` and refreshes the Release Planner, Upload Centre album list and DistroKid Release Prep selector.
+
+If the roster is empty, **ADD ALBUM** offers to add an artist first. Duplicate artist names/slugs and duplicate album titles for the same artist are rejected before saving.
 
 ## Official GitHub Releases (recommended for Windows EXE downloads)
 
