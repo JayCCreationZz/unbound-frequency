@@ -33,15 +33,8 @@ jobs:
       - name: Generate UF-branded Windows application icon
         run: python hq-windows/branding.py
       - name: Build portable Windows EXE
-        run: >
-          pyinstaller --noconfirm --clean --onefile --windowed
-          --name Unbound-Frequency-HQ
-          --icon hq-windows/uf-hq.ico
-          --collect-submodules tusclient
-          --collect-all soundfile
-          --collect-submodules pygame
-          --add-data "hq-windows/artwork;artwork"
-          hq-windows/unbound_hq.py
+        working-directory: hq-windows
+        run: python -m PyInstaller --noconfirm --clean hq.spec
       - name: Verify artifact
         shell: pwsh
         run: |

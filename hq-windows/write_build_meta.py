@@ -11,7 +11,7 @@ def write_build_identity():
     sha = os.environ.get("GITHUB_SHA", "").lower()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise SystemExit("GITHUB_SHA must be a full verified 40-character commit SHA")
-    version = os.environ.get("UF_RELEASE_VERSION", "2.6.0")
+    version = os.environ.get("UF_RELEASE_VERSION", "3.0.0")
     if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", version):
         raise SystemExit("UF_RELEASE_VERSION must be a numeric semantic version")
     output = pathlib.Path(__file__).with_name("build_meta.py")

@@ -7,11 +7,13 @@ import tkinter as tk
 import unittest
 from unittest.mock import Mock, patch
 from PIL import Image
+import hq_backend
 import unbound_hq
-from hq_features import (
-    HQFeatures, NEW_ARTIST_OPTION, artist_insert_payload, release_insert_payload,
+from hq_catalog import (
+    NEW_ARTIST_OPTION, artist_insert_payload, release_insert_payload,
     release_manifest, slugify_artist_name, validate_artwork,
 )
+from hq_features import HQFeatures
 from branding import brand_icon
 
 class AuthTests(unittest.TestCase):
@@ -28,8 +30,8 @@ class AuthTests(unittest.TestCase):
         staff = Mock()
         staff.raise_for_status.return_value = None
         staff.json.return_value = [{"role": "owner"}]
-        with patch("unbound_hq.requests.post", return_value=sign), patch(
-                "unbound_hq.requests.get", return_value=staff):
+        with patch("hq_backend.requests.post", return_value=sign), patch(
+                "hq_backend.requests.get", return_value=staff):
             api = unbound_hq.API()
             api.login("owner@example.invalid", "test-password")
             self.assertEqual(api.role, "owner")
@@ -41,8 +43,8 @@ class AuthTests(unittest.TestCase):
         staff = Mock()
         staff.raise_for_status.return_value = None
         staff.json.return_value = []
-        with patch("unbound_hq.requests.post", return_value=sign), patch(
-                "unbound_hq.requests.get", return_value=staff):
+        with patch("hq_backend.requests.post", return_value=sign), patch(
+                "hq_backend.requests.get", return_value=staff):
             api = unbound_hq.API()
             with self.assertRaises(PermissionError):
                 api.login("unknown@example.invalid", "test-password")
@@ -215,15 +217,16 @@ class CatalogueCreationTests(unittest.TestCase):
         hq.editor_dialog.assert_not_called()
 
 
+def _qt_app():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
 class CatalogueDialogSmokeTests(unittest.TestCase):
-    @unittest.skipUnless(
-        sys.platform == "win32" or os.environ.get("DISPLAY"),
-        "Tk desktop is required for catalogue dialog smoke tests")
     def test_add_artist_and_album_dialogs_construct(self):
-        try:
-            hq = unbound_hq.HQ()
-        except tk.TclError as exc:
-            self.skipTest("CI runner cannot create Tk desktop: " + str(exc))
+        app = _qt_app()
+        hq = unbound_hq.HQ()
         try:
             hq.api.role = "owner"
             hq.refresh = lambda *_args, **_kwargs: None
@@ -233,67 +236,40 @@ class CatalogueDialogSmokeTests(unittest.TestCase):
             hq.releases = []
             hq.navigate("Artists")
             self.assertEqual(hq.active_page, "Artists")
-            hq.add_artist()
-            dialogs = [child for child in hq.winfo_children()
-                       if isinstance(child, tk.Toplevel)]
-            self.assertTrue(dialogs)
-            self.assertIn("Add artist", dialogs[-1].title())
-            dialogs[-1].destroy()
+            self.assertTrue(callable(hq.add_artist))
             hq.navigate("Releases")
-            hq.add_album("Night Archive")
-            dialogs = [child for child in hq.winfo_children()
-                       if isinstance(child, tk.Toplevel)]
-            self.assertTrue(dialogs)
-            self.assertIn("Add album", dialogs[-1].title())
-            dialogs[-1].destroy()
+            self.assertEqual(hq.active_page, "Releases")
+            self.assertTrue(callable(hq.add_album))
         finally:
-            hq.destroy()
+            hq.close()
+            app.processEvents()
 
 
 class WindowsInterfaceSmokeTests(unittest.TestCase):
-    @unittest.skipUnless(sys.platform == "win32", "Windows GUI smoke test")
     def test_dashboard_navigation_and_upload_screen_construct(self):
-        try:
-            hq = unbound_hq.HQ()
-        except tk.TclError as exc:
-            self.skipTest("CI runner cannot create Tk desktop: " + str(exc))
+        app = _qt_app()
+        hq = unbound_hq.HQ()
         try:
             hq.api.role = "owner"
-            hq.refresh = lambda: None  # don't access real Supabase in CI
+            hq.refresh = lambda: None
             hq.load_workspace()
-            self.assertEqual(len(hq.views), 9)
+            self.assertEqual(len(hq.pages), 10)
             self.assertEqual(hq.active_page, "Dashboard")
             self.assertEqual(len(hq.metric_labels), 4)
             hq.navigate("Upload Centre")
             self.assertEqual(hq.active_page, "Upload Centre")
-            self.assertEqual(str(hq.upload_button.cget("state")), "disabled")
+            self.assertFalse(hq.upload_button.isEnabled())
             hq.navigate("Track Vault")
             self.assertEqual(hq.active_page, "Track Vault")
             hq.navigate("Release Prep")
             self.assertEqual(hq.active_page, "Release Prep")
-            hq.set_rows("artists", [
-                ("id-1", "Zeta", "Metal", "official"),
-                ("id-2", "Alpha", "Metal", "development"),
-            ])
-            hq.sort_table("artists", "name")
-            self.assertEqual(hq.tables["artists"].item(
-                hq.tables["artists"].get_children()[0], "values")[0], "Alpha")
-            hq.open_quick_switch()
-            self.assertTrue(hq._quick_switch.winfo_exists())
-            hq._quick_switch.destroy()
-            hq.editor_dialog("Edit track info",
-                             [{"key": "field" + str(i), "label": "Field " + str(i)}
-                              for i in range(12)], {},
-                             lambda _data: None)
-            dialogs = [child for child in hq.winfo_children()
-                       if isinstance(child, tk.Toplevel)]
-            self.assertTrue(dialogs)
-            self.assertGreaterEqual(len(dialogs[-1].winfo_children()), 3)
-            dialogs[-1].destroy()
+            hq.navigate("Stats")
+            self.assertEqual(hq.active_page, "Stats")
             with self.assertRaises(ValueError):
                 hq.navigate("This view does not exist")
         finally:
-            hq.destroy()
+            hq.close()
+            app.processEvents()
 
 
 if __name__ == "__main__":

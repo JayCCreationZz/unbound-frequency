@@ -16,7 +16,7 @@ HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "Unbound-Frequ
 try:
     from build_meta import BUILD_SHA, VERSION
 except ImportError:
-    BUILD_SHA, VERSION = "", "2.6-dev"
+    BUILD_SHA, VERSION = "", "3.0-dev"
 
 
 def validate_sha(value):
