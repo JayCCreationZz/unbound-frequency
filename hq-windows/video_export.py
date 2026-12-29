@@ -14,7 +14,8 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 
-from wav_visualizer import STYLES, WaveAnalysis, render_visual_style, spectrum_bands
+from vis_engine import STYLES, VisState, render_pil
+from wav_analysis import WaveAnalysis, spectrum_bands
 
 PRESETS = {
     "vertical": {"label": "9:16 1080×1920  ·  TikTok / Reels / Shorts", "size": (1080, 1920)},
@@ -83,6 +84,9 @@ def export_visualiser(wav_path, output_path, style="bars", preset="landscape",
                       start=0.0, end=None, fps=24, cover=None, title="", artist="",
                       overlay=True, job=None, progress=None):
     """Render frames and mux the selected WAV range into an MP4."""
+    from PySide6.QtGui import QGuiApplication
+    if QGuiApplication.instance() is None:
+        QGuiApplication([])
     job = job or ExportJob()
     style = style if style in STYLES else "bars"
     width, height = PRESETS.get(preset, PRESETS["landscape"])["size"]
@@ -113,7 +117,10 @@ def export_visualiser(wav_path, output_path, style="bars", preset="landscape",
         ]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.PIPE)
-        particles = None
+        state = VisState()
+        peaks = None
+        beat = 0.0
+        prev = 0.0
         try:
             for index in range(frames):
                 if job.cancel.is_set():
@@ -122,9 +129,13 @@ def export_visualiser(wav_path, output_path, style="bars", preset="landscape",
                 t = start + index / fps
                 window = analysis.window(t)
                 bars = spectrum_bands(window, analysis.samplerate)
-                frame = render_visual_style(
-                    style, width, height, bars, analysis.overview, t,
-                    analysis.duration, now=(title, artist, cover), particles=particles)
+                peaks = bars if peaks is None else np.maximum(bars, peaks * 0.94)
+                energy = float(np.mean(bars[:12]))
+                beat = max(beat * 0.86, min(1.0, max(0.0, energy - prev) * 8.0))
+                prev = energy
+                frame = render_pil(
+                    width, height, bars, peaks, window, analysis.overview, t,
+                    analysis.duration, cover, style, None, beat, state)
                 if overlay:
                     frame = _overlay(frame, cover, title, artist, height > width)
                 proc.stdin.write(np.asarray(frame.convert("RGB"), dtype=np.uint8).tobytes())

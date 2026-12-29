@@ -1,4 +1,10 @@
-# UNBOUND FREQUENCY HQ 3.0 — Windows 10/11
+# UNBOUND FREQUENCY HQ 3.1 — Windows 10/11
+
+## New in HQ 3.1 — visualiser and movable player
+
+- The Qt visualiser runs at 60 fps with log-frequency bands, peak hold, beat pulses, cover-art colours and extra styles: terrain, ring, scope and starfield.
+- Detach the visualiser into a frameless floating window (Ctrl+Shift+V or F8). Drag it, snap it to screen edges, keep it on top, lower opacity, or use picture-in-picture. Dock it back into the main area, a side strip, or a mini player above the now-playing bar.
+- The packaged EXE no longer imports tkinter. Unused Qt Pdf/Qml/Quick/VirtualKeyboard binaries are stripped after Analysis.
 
 ## New in HQ 3.0 — Qt studio, stats and video export
 

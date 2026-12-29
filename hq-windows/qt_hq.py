@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QFrame, QSizePolicy,
 )
 
-import aero
+import art_kit as aero
 import qt_theme as theme
 from branding import brand_icon
 from cover_art import CoverLibrary, inspect_cover, store_cached_bytes
@@ -40,7 +40,7 @@ from release_calendar import (
 from stats_import import filter_rows, load_export_file, new_rows_only, summarise
 from updater import BUILD_SHA, VERSION, compare_installers, latest_available_installer
 from video_export import PRESETS, ExportJob, export_visualiser
-from wav_visualizer import MAX_PRIVATE_DOWNLOAD
+from wav_analysis import MAX_PRIVATE_DOWNLOAD
 
 PAGES = (
     "Dashboard", "Upload Centre", "Track Vault", "Artists", "Releases",
@@ -266,9 +266,19 @@ class HQ(QMainWindow):
         self.stack = QStackedWidget()
         self.pages = {}
         self._build_pages()
+        self.vis_host = QWidget()
+        self.vis_host_layout = QVBoxLayout(self.vis_host)
+        self.vis_host_layout.setContentsMargins(0, 0, 0, 0)
+        self.vis_host.hide()
+        main.addWidget(self.vis_host)
         main.addWidget(self.stack, 1)
         body.addLayout(main, 1)
         outer.addLayout(body, 1)
+        self.mini_host = QWidget()
+        self.mini_layout = QVBoxLayout(self.mini_host)
+        self.mini_layout.setContentsMargins(0, 0, 0, 0)
+        self.mini_host.hide()
+        outer.addWidget(self.mini_host)
         outer.addWidget(self._player_bar())
         self.setCentralWidget(root)
         self._build_menu()
@@ -327,6 +337,11 @@ class HQ(QMainWindow):
         tools.addAction("Add album", self.add_album)
         tools.addAction("WAV visualiser", self.open_wav_visualizer)
         tools.addAction("Export visualiser video", self.open_export_dialog)
+        tools.addAction("Detach visualiser", self.toggle_visualiser_dock)
+        tools.addAction("Visualiser picture-in-picture", self.toggle_visualiser_pip)
+        tools.addAction("Dock visualiser in main area", lambda: self._place_visualiser("window"))
+        tools.addAction("Dock visualiser as side panel", lambda: self._place_visualiser("side"))
+        tools.addAction("Mini visualiser above player", lambda: self._place_visualiser("mini"))
         tools.addAction("Import DistroKid stats", self.import_stats)
         tools.addAction("Check for HQ updates", self.check_for_updates)
         help_menu = menu.addMenu("Help")
@@ -340,6 +355,8 @@ class HQ(QMainWindow):
         QShortcut(QKeySequence("Space"), self, self._toggle)
         QShortcut(QKeySequence("Left"), self, lambda: self._skip(-1))
         QShortcut(QKeySequence("Right"), self, lambda: self._skip(1))
+        QShortcut(QKeySequence("Ctrl+Shift+V"), self, self.toggle_visualiser_dock)
+        QShortcut(QKeySequence("F8"), self, self.toggle_visualiser_dock)
 
     def navigate(self, page):
         if page not in self.pages:
@@ -1175,13 +1192,56 @@ class HQ(QMainWindow):
             title = track.get("title") or title
         self.viewer = VisualizerWindow(path, title, artist.get("name", "Local WAV"), cover, self)
         self.viewer.closed.connect(self._player_closed)
-        self.viewer.show()
+        self.viewer.dock_requested.connect(self.toggle_visualiser_dock)
+        dock = self.settings.get("visualiser_dock") or "window"
+        self._place_visualiser(dock)
         self.player_track = track
         self.now_title.setText(title)
         self.now_sub.setText(artist.get("name", "Local WAV"))
         if cover is not None:
             self.now_cover.setPixmap(pil_to_pixmap(aero.rounded(cover, 54, 8)))
         self.viewer.player.set_volume(self._volume / 100)
+
+    def _place_visualiser(self, mode):
+        if self.viewer is None:
+            return
+        self.settings = save_settings({"visualiser_dock": mode})
+        self.vis_host.hide()
+        self.mini_host.hide()
+        if mode == "float":
+            self.viewer.setParent(None)
+            self.viewer.become_floating()
+            return
+        self.viewer.become_embedded()
+        if mode == "mini":
+            self.mini_layout.addWidget(self.viewer)
+            self.viewer.setMaximumHeight(180)
+            self.mini_host.show()
+        elif mode == "side":
+            self.vis_host_layout.addWidget(self.viewer)
+            self.viewer.setMaximumHeight(16777215)
+            self.vis_host.setMaximumHeight(280)
+            self.vis_host.show()
+        else:
+            self.vis_host_layout.addWidget(self.viewer)
+            self.viewer.setMaximumHeight(16777215)
+            self.vis_host.setMaximumHeight(16777215)
+            self.vis_host.show()
+        self.viewer.show()
+
+    def toggle_visualiser_dock(self):
+        if self.viewer is None:
+            self.open_wav_visualizer()
+            return
+        mode = "window" if self.viewer.floating else "float"
+        self._place_visualiser(mode)
+
+    def toggle_visualiser_pip(self):
+        if self.viewer is None:
+            return
+        self.viewer.set_pip(not self.viewer.controls.isVisible() or not self.viewer.floating)
+        if self.viewer.floating:
+            self.settings = save_settings({"visualiser_dock": "float"})
 
     def _player_closed(self):
         self.viewer = None
