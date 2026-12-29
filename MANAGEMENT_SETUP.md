@@ -33,7 +33,7 @@ In Supabase > SQL Editor, run the complete contents of:
 The schema creates:
 - `uf_staff` — owner, editor, reviewer membership (self-readable, no client-side membership editing)
 - `uf_managed_artists` — private artist planning
-- `uf_managed_releases` — production stages and private notes
+- `uf_managed_releases` — production stages, private notes and optional `cover_path`
 - `uf_artist_applications` — private recruitment review data
 - `uf_management_tasks` — assignments and deadlines
 - `uf_management_audit` — owner-only mutation metadata
@@ -41,6 +41,8 @@ The schema creates:
 Every private table uses Row Level Security. The schema intentionally grants **no anonymous access**. It grants authenticated access only under enforced staff role policies. The membership helper is defined outside exposed API schemas to avoid RLS recursion. Only a trusted owner in SQL Editor should be able to add staff roles.
 
 **Note:** This SQL is intended for a fresh project. It creates audit triggers and policies; if you rerun it after successful setup, first review the existing schema to avoid duplicate trigger/policy errors. Back up the project before structural changes.
+
+Existing projects that already ran `management-schema.sql` should apply `supabase/migrations/20261229_cover_art.sql` once. That migration adds `cover_path` and the private Storage bucket `uf-private-covers` used by Windows HQ 2.6. Do not make the bucket public.
 
 ## 3. Create and authorise the owner's login
 

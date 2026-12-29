@@ -18,6 +18,13 @@ import requests
 import tempfile
 import shutil
 
+import aero
+from cover_art import inspect_cover
+from hq_settings import load_settings, save_settings
+from release_calendar import (
+    distrokid_deadline, events_on_day, month_weeks, parse_iso_date, shift_month,
+)
+
 
 STATUS = ("planning", "recording", "mixing", "submitted", "scheduled", "released", "on_hold")
 REVIEW = ("received", "listening", "shortlisted", "accepted", "declined", "closed")
@@ -175,105 +182,68 @@ class HQFeatures:
             ("Release Prep", self.build_release_prep),
             ("Artwork QA", self.build_artwork_qa),
         ]
-        self.label(self.sidebar, "CONTROL ROOM", 11, True, "#b395c5").pack(
-            fill="x", padx=12, pady=(10, 14))
         for ix, (name, build) in enumerate(self.tab_labels, start=1):
-            panel = tk.Frame(content, bg="#0d0912")
+            panel = tk.Frame(content, bg=aero.SURFACE)
             self.views[name] = panel
+            self._building = name
             build(panel)
-            btn = tk.Button(
-                self.sidebar, text=f"{ix:02d}    {name}",
-                command=lambda page=name: self.navigate(page),
-                bg="#16101e", fg="#cfc0d7", bd=0, relief="flat",
-                activebackground="#3c254d", activeforeground="white",
-                anchor="w", padx=14, pady=9, cursor="hand2",
-                font=("Segoe UI", 10, "bold"), takefocus=True,
-                highlightthickness=1, highlightbackground="#16101e")
-            btn.pack(fill="x", pady=2)
-            self.nav_buttons[name] = btn
             self.bind_all(f"<Control-Key-{ix}>",
                           lambda _event, page=name: self.navigate(page))
-        self.label(self.sidebar, "RELEASE FLOW", 10, True, "#bd96ce").pack(
-            fill="x", padx=12, pady=(17, 6))
-        flow = "IMPORT  →  REVIEW  →  APPROVE\nPREPARE  →  DISTRIBUTE"
-        tk.Label(self.sidebar, text=flow, bg="#201629", fg="#bcaaca",
-                 justify="left", anchor="nw", padx=12, pady=10,
-                 wraplength=195, font=("Segoe UI", 9, "bold")).pack(fill="x")
-        self.label(self.sidebar, "Ctrl+1–9  ·  Quick navigation", 9,
-                   color="#9683a5").pack(side="bottom", fill="x", padx=10, pady=8)
         self.navigate("Dashboard")
 
     def navigate(self, page):
         """Show exactly one workspace page and keep the sidebar in sync."""
         if page not in self.views:
             raise ValueError(f"Unknown HQ section: {page}")
-        for name, view in self.views.items():
+        for view in self.views.values():
             view.pack_forget()
-            selected = name == page
-            button = self.nav_buttons[name]
-            button.configure(bg="#59326d" if selected else "#16101e",
-                             fg="#ffffff" if selected else "#cfc0d7",
-                             highlightbackground="#9466aa" if selected else "#16101e")
         self.views[page].pack(fill="both", expand=True)
         self.active_page = page
+        self.schedule_redraw()
 
     def section(self, parent, title, subtitle=""):
-        outer = tk.Frame(parent, bg="#0d0912")
-        outer.pack(fill="x", padx=25, pady=(24, 13))
-        tk.Label(outer, text="UNBOUND FREQUENCY  /  OPERATIONS",
-                 bg="#0d0912", fg="#bd8dd4", font=("Segoe UI", 9, "bold"),
-                 anchor="w").pack(fill="x")
-        self.label(outer, title, 26, True).pack(fill="x", pady=(4, 4))
-        if subtitle:
-            self.label(outer, subtitle, 11, color="#baa9c6").pack(fill="x")
+        """Page headings are painted on the glass stage above each page."""
+        self._headers[self._building] = (aero.nice(title), subtitle)
 
     def grid(self, parent, name, cols, widths=None):
-        """Professional data card with striped rows and sortable headers."""
-        card = tk.Frame(parent, bg="#211829", highlightthickness=1,
-                        highlightbackground="#44344e")
-        card.pack(fill="both", expand=True, padx=25, pady=(5, 10))
-        titlebar = tk.Frame(card, bg="#211829", padx=14, pady=10)
-        titlebar.pack(fill="x")
-        self.label(titlebar, "CATALOGUE / " + name.upper(), 10, True,
-                   "#d1a4e3").pack(side="left")
-        self.label(titlebar, "Select an item to continue", 9,
-                   color="#a998b5").pack(side="right")
-        wrap = tk.Frame(card, bg="#15121b")
-        wrap.pack(fill="both", expand=True)
-        tree = ttk.Treeview(wrap, columns=cols, show="headings",
+        """Data card with striped rows and sortable headers."""
+        card = tk.Frame(parent, bg=aero.CARD, highlightthickness=1,
+                        highlightbackground=aero.LINE)
+        card.pack(fill="both", expand=True, padx=14, pady=(10, 8))
+        tree = ttk.Treeview(card, columns=cols, show="headings", height=4,
                             selectmode="browse", style="Studio.Treeview")
         for col in cols:
-            tree.heading(col, text=col.replace("_", " ").title(),
+            tree.heading(col, text=col.replace("_", " ").title(), anchor="w",
                          command=lambda column=col, table=name:
                          self.sort_table(table, column))
-            tree.column(col, width=(widths or {}).get(col, 145),
-                        minwidth=95, stretch=True)
-        vertical = ttk.Scrollbar(wrap, orient="vertical", command=tree.yview)
-        horizontal = ttk.Scrollbar(wrap, orient="horizontal", command=tree.xview)
+            tree.column(col, width=(widths or {}).get(col, 110),
+                        minwidth=70, stretch=True, anchor="w")
+        vertical = ttk.Scrollbar(card, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(card, orient="horizontal", command=tree.xview)
         tree.configure(yscrollcommand=vertical.set,
                        xscrollcommand=horizontal.set)
         vertical.pack(side="right", fill="y")
         horizontal.pack(side="bottom", fill="x")
         tree.pack(side="left", fill="both", expand=True)
-        tree.tag_configure("even", background="#1f1727")
-        tree.tag_configure("odd", background="#17121f")
+        tree.tag_configure("even", background=aero.CARD)
+        tree.tag_configure("odd", background="#191d2d")
         self.tables[name] = tree
         if not hasattr(self, "_table_sort"):
             self._table_sort = {}
         return tree
 
     def actionbar(self, parent, actions):
-        """Responsive action grid avoids clipping controls on laptop screens."""
-        line = tk.Frame(parent, bg=parent.cget("bg"))
-        line.pack(fill="x", padx=25, pady=(10, 17))
-        columns = 2 if len(actions) >= 4 else max(1, len(actions))
-        for col in range(columns):
-            line.grid_columnconfigure(col, weight=1, uniform="actions")
+        """Wrapping row of actions; pinned to the bottom below tables."""
+        line = aero.FlowBar(parent)
+        siblings = parent.pack_slaves()
+        tables = [s for s in siblings if s.pack_info().get("expand")]
+        if tables:
+            line.pack(side="bottom", fill="x", padx=14, pady=(4, 8), before=tables[0])
+        else:
+            line.pack(fill="x", padx=14, pady=(6, 10))
         for index, (title, callback) in enumerate(actions):
-            self.button(line, title, callback,
-                        "primary" if index == 0 else "secondary").grid(
-                row=index // columns, column=index % columns,
-                sticky="ew", padx=(0, 9), pady=(0, 9))
+            line.add(self.button(line, title, callback,
+                                 "primary" if index == 0 else "secondary"))
         return line
 
     def sort_table(self, table, column):
@@ -376,128 +346,79 @@ class HQFeatures:
                 f"Connected · {len(self.artists)} artists · "
                 f"{len(self.releases)} releases · {len(self.tracks)} private masters"
             )
+        if hasattr(self, "schedule_redraw"):
+            self.schedule_redraw()
+        if hasattr(self, "paint_release_calendar"):
+            self.paint_release_calendar()
+        if hasattr(self, "refresh_cover_preview"):
+            self.refresh_cover_preview()
 
     def build_dashboard(self, parent):
-        self.section(parent, "LABEL CONTROL ROOM",
-                     "Your artist roster, albums, private catalogue and next actions at a glance.")
-        cards = tk.Frame(parent, bg="#0d0912")
-        cards.pack(fill="x", padx=25, pady=(5, 15))
-        stats = [
-            ("ARTISTS", "0", "#c9a2e8"),
-            ("RELEASES", "0", "#b5c9ed"),
-            ("PRIVATE TRACKS", "0", "#b5e0c4"),
-            ("PENDING REVIEWS", "0", "#e6b8c9"),
-        ]
-        self.metric_labels = {}
-        for index, (name, count, color) in enumerate(stats):
-            card = tk.Frame(cards, bg="#211629", padx=19, pady=19,
-                            highlightthickness=1, highlightbackground="#493356")
-            card.grid(row=0, column=index, sticky="nsew", padx=(0, 11))
-            cards.grid_columnconfigure(index, weight=1)
-            tk.Label(card, text=name, bg="#211629", fg="#baa3c9",
-                     anchor="w", font=("Segoe UI", 9, "bold")).pack(fill="x")
-            value = tk.Label(card, text=count, bg="#211629", fg=color,
-                             anchor="w", font=("Segoe UI", 30, "bold"))
-            value.pack(fill="x", pady=(8, 0))
-            self.metric_labels[name] = value
+        """The dashboard itself is painted on the glass stage (aero_shell)."""
+        from aero_shell import CanvasValue
+        self.section(parent, "Dashboard")
+        self.metric_labels = {k: CanvasValue("0") for k in
+                              ("ARTISTS", "RELEASES", "PRIVATE TRACKS", "PENDING REVIEWS")}
         self.dashboard_text = tk.StringVar(value="Loading private label status…")
-        self.label(parent, "QUICK ACTIONS", 12, True, "#c99be0").pack(
-            fill="x", padx=26, pady=(14, 4))
-        actions = tk.Frame(parent, bg="#0d0912")
-        actions.pack(fill="x", padx=25)
-        options = [
-            ("↑  IMPORT RECORDINGS", lambda: self.navigate("Upload Centre"), "primary"),
-            ("♫  WAV VISUALISER", self.open_wav_visualizer, "secondary"),
-            ("♫  REVIEW MASTERS", lambda: self.navigate("Track Vault"), "secondary"),
-            ("▣  RELEASE PLANNER", lambda: self.navigate("Releases"), "secondary"),
-        ]
-        for name, callback, variant in options:
-            self.button(actions, name, callback, variant).pack(
-                side="left", padx=(0, 11), pady=8)
-        workflow = tk.Frame(parent, bg="#1d1527", padx=23, pady=20)
-        workflow.pack(fill="x", padx=25, pady=(20, 0))
-        self.label(workflow, "YOUR NEXT RELEASE  /  FIVE-STEP WORKFLOW",
-                   12, True, "#d7a9ed").pack(fill="x", pady=(0, 13))
-        tk.Label(workflow,
-                 text="01  Import masters     →     02  Review versions     →     "
-                      "03  Approve     →     04  Prepare metadata     →     "
-                      "05  Submit through DistroKid",
-                 bg="#1d1527", fg="#f0e2f5",
-                 font=("Segoe UI", 10, "bold"), anchor="w",
-                 wraplength=900, justify="left").pack(fill="x")
-        self.label(workflow,
-                   "Uploading is never publishing. Your masters are kept in "
-                   "private Supabase Storage until you choose to distribute them.",
-                   10, color="#b4cebd").pack(fill="x", pady=(13, 0))
-        self.actionbar(parent, [
-            ("SYNC EVERYTHING", self.refresh),
-            ("OPEN MANAGEMENT HALL", lambda: webbrowser.open(
-                "https://jayccreationzz.github.io/unbound-frequency/management.html")),
-            ("OPEN DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
-        ])
 
     def build_upload(self, parent):
         self.section(parent, "UPLOAD CENTRE",
-                     "01  Select artist   →   02  Select recordings   →   03  Save private drafts")
-        shell = tk.Frame(parent, bg="#1c1425", padx=22, pady=20)
-        shell.pack(fill="x", padx=25, pady=(0, 8))
-        self.label(shell, "DESTINATION  /  PRIVATE MASTER VAULT",
-                   12, True, "#d8a5ed").pack(anchor="w", pady=(0, 10))
-        self.label(shell, "Artist", 11, True).pack(anchor="w")
-        self.artist_var = tk.StringVar()
-        self.artist_box = ttk.Combobox(
-            shell, textvariable=self.artist_var, state="readonly", width=42)
-        self.artist_box.pack(fill="x", pady=(4, 14))
-        self.artist_box.bind("<<ComboboxSelected>>",
-                             lambda _e: self.update_releases())
-        self.label(shell, "Album / EP  ·  optional", 11, True).pack(anchor="w")
-        self.release_var = tk.StringVar()
-        self.release_box = ttk.Combobox(
-            shell, textvariable=self.release_var, state="readonly", width=42)
-        self.release_box.pack(fill="x", pady=(4, 14))
-        self.label(shell, "Custom title  ·  single upload only", 11, True).pack(anchor="w")
-        self.track_title = tk.Entry(shell, font=("Segoe UI", 11),
-                                    bg="#110e17", fg="#fff", insertbackground="#fff",
-                                    relief="flat", highlightthickness=1,
-                                    highlightbackground="#654779")
-        self.track_title.pack(fill="x", ipady=10, pady=(4, 16))
-        self.batch_files = []
-        self.file_path = ""
-        self.file_text = self.label(
-            shell, "NO AUDIO IN QUEUE", 10, True, "#c6b6cf")
-        self.file_text.pack(anchor="w", pady=(0, 6))
-        self.file_list = tk.Listbox(
-            shell, height=5, selectmode="browse", bg="#100d16",
-            fg="#e7d7ee", bd=0, highlightthickness=1,
-            highlightbackground="#5b4269", selectbackground="#653a7a",
-            font=("Segoe UI", 10))
-        self.file_list.pack(fill="x", pady=(0, 13))
-        actions = tk.Frame(shell, bg=shell.cget("bg"))
-        actions.pack(fill="x")
-        self.button(actions, "＋  ADD AUDIO FILES", self.choose_files,
-                    "secondary").pack(side="left", padx=(0, 10))
-        self.button(actions, "REMOVE SELECTED", self.remove_selected_file,
-                    "ghost").pack(side="left", padx=(0, 8))
-        self.button(actions, "CLEAR QUEUE", self.clear_upload_queue,
-                    "ghost").pack(side="left")
-        self.button(actions, "VISUALISE WAV", self.visualize_queued_wav,
-                    "secondary").pack(side="left", padx=(10, 0))
-        self.upload_button = self.button(
-            actions, "UPLOAD PRIVATE DRAFTS →", self.start_batch_upload)
-        self.upload_button.pack(side="right")
-        self.upload_button.configure(state="disabled")
+                     "1  Select artist   →   2  Select recordings   →   3  Save private drafts")
+        note = self.label(parent,
+                          "All recordings stay private. Uploading never distributes "
+                          "music to DistroKid or publishes it on the website.",
+                          9, color=aero.GOOD)
+        note.pack(side="bottom", fill="x", padx=14, pady=(0, 4))
+        self.upload_hint = self.label(
+            parent, "Choose an artist and one or more recordings to begin.",
+            10, color=aero.DIM)
+        self.upload_hint.pack(side="bottom", fill="x", padx=14)
         self.upload_progress = ttk.Progressbar(
             parent, orient="horizontal", mode="determinate", maximum=100,
             style="Studio.Horizontal.TProgressbar")
-        self.upload_progress.pack(fill="x", padx=25, pady=(19, 10))
-        self.upload_hint = self.label(
-            parent, "Choose an artist and one or more recordings to begin.",
-            10, color="#beaace")
-        self.upload_hint.pack(fill="x", padx=25)
-        self.label(parent,
-                   "🔒  All recordings stay private. Uploading never distributes "
-                   "music to DistroKid or publishes it on the website.",
-                   10, color="#a9c5b5").pack(fill="x", padx=25, pady=(17, 0))
+        self.upload_progress.pack(side="bottom", fill="x", padx=14, pady=(4, 4))
+
+        actions = aero.FlowBar(parent)
+        actions.pack(side="bottom", fill="x", padx=14, pady=(4, 4))
+        self.upload_button = actions.add(self.button(
+            actions, "UPLOAD PRIVATE DRAFTS →", self.start_batch_upload))
+        self.upload_button.configure(state="disabled")
+        actions.add(self.button(actions, "＋  ADD AUDIO FILES", self.choose_files, "secondary"))
+        actions.add(self.button(actions, "VISUALISE WAV", self.visualize_queued_wav, "secondary"))
+        actions.add(self.button(actions, "REMOVE SELECTED", self.remove_selected_file, "ghost"))
+        actions.add(self.button(actions, "CLEAR QUEUE", self.clear_upload_queue, "ghost"))
+
+        shell = tk.Frame(parent, bg=aero.CARD, padx=16, pady=10,
+                         highlightthickness=1, highlightbackground=aero.LINE)
+        shell.pack(fill="both", expand=True, padx=14, pady=(6, 6))
+        fields = tk.Frame(shell, bg=aero.CARD)
+        fields.pack(fill="x")
+        for col, text in enumerate(("Artist", "Album / EP · optional", "Custom title · one file only")):
+            fields.grid_columnconfigure(col, weight=1, uniform="f")
+            self.label(fields, text, 10, True, aero.DIM).grid(row=0, column=col, sticky="w", padx=4)
+        self.artist_var = tk.StringVar()
+        self.artist_box = ttk.Combobox(
+            fields, textvariable=self.artist_var, state="readonly", width=12, font=aero.font(10))
+        self.artist_box.grid(row=1, column=0, sticky="ew", padx=4, pady=(4, 10))
+        self.artist_box.bind("<<ComboboxSelected>>",
+                             lambda _e: self.update_releases())
+        self.release_var = tk.StringVar()
+        self.release_box = ttk.Combobox(
+            fields, textvariable=self.release_var, state="readonly", width=12, font=aero.font(10))
+        self.release_box.grid(row=1, column=1, sticky="ew", padx=4, pady=(4, 10))
+        self.track_title = tk.Entry(fields, font=aero.font(10), width=12)
+        self.track_title.grid(row=1, column=2, sticky="nsew", padx=4, pady=(4, 10))
+        self.batch_files = []
+        self.file_path = ""
+        self.file_text = self.label(shell, "NO AUDIO IN QUEUE", 9, True, aero.DIM)
+        self.file_text.pack(anchor="w", pady=(0, 4))
+        self.file_list = tk.Listbox(
+            shell, height=3, selectmode="browse", bg=aero.FIELD,
+            fg=aero.TEXT, bd=0, highlightthickness=1, activestyle="none",
+            highlightbackground=aero.LINE, highlightcolor=aero.ACCENT,
+            selectbackground=aero.SELECT, selectforeground="#ffffff",
+            font=aero.font(10))
+        self.file_list.pack(fill="both", expand=True)
 
     def remove_selected_file(self):
         indexes = self.file_list.curselection()
@@ -637,14 +558,15 @@ class HQFeatures:
     def build_track_vault(self, parent):
         self.section(parent, "PRIVATE TRACK VAULT",
                      "Search masters, review mixes, approve recordings and listen privately.")
-        wrap = tk.Frame(parent, bg="#0d0912")
-        wrap.pack(fill="x", padx=16)
+        wrap = tk.Frame(parent, bg=aero.SURFACE)
+        wrap.pack(fill="x", padx=14, pady=(10, 0))
+        self.label(wrap, "Search", 10, color=aero.DIM).pack(side="left", padx=(0, 10))
         self.vault_query = tk.StringVar()
         self.vault_query.trace_add("write", lambda *_: self.render_tracks())
-        tk.Entry(wrap, textvariable=self.vault_query, font=("Segoe UI", 11)).pack(
+        tk.Entry(wrap, textvariable=self.vault_query, font=aero.font(11)).pack(
             side="left", fill="x", expand=True, padx=(0, 9), ipady=6)
         self.vault_status = ttk.Combobox(wrap, values=("All",) + APPROVAL,
-                                         state="readonly", width=15)
+                                         state="readonly", width=15, font=aero.font(10))
         self.vault_status.set("All")
         self.vault_status.pack(side="left")
         self.vault_status.bind("<<ComboboxSelected>>", lambda _: self.render_tracks())
@@ -652,16 +574,15 @@ class HQFeatures:
                          ("artist", "title", "release", "approval", "format", "size_mb"),
                          {"title": 270, "artist": 170, "release": 170})
         tree.bind("<Double-Button-1>", lambda _e: self.preview_selected())
-        self.vault_count = self.label(parent, "No tracks loaded", 10,
-                                      color="#bdabcb")
-        self.vault_count.pack(fill="x", padx=20)
-        self.actionbar(parent, [
+        bar = self.actionbar(parent, [
             ("WAV VISUALISER", self.visualize_private_wav),
             ("♫  PRIVATE PREVIEW", self.preview_selected),
             ("✓  REVIEW / APPROVE", self.approve_selected),
             ("→  RELEASE PREP", lambda: self.navigate("Release Prep")),
             ("↻  REFRESH", self.refresh),
         ])
+        self.vault_count = self.label(parent, "No tracks loaded", 9, color=aero.DIM)
+        self.vault_count.pack(side="bottom", fill="x", padx=14, pady=(0, 4), after=bar)
 
     def render_tracks(self):
         if not hasattr(self, "vault_query"):
@@ -687,15 +608,15 @@ class HQFeatures:
                 text=f"{len(rows)} of {len(self.tracks)} masters · "
                      "Double-click a row to listen privately.")
 
-    def open_wav_visualizer(self):
+    def open_wav_visualizer(self, docked=False):
         """Open any local WAV for in-app playback, no account upload required."""
         path = filedialog.askopenfilename(
             title="Open a local WAV recording",
             filetypes=[("WAV recordings", "*.wav"), ("All files", "*.*")])
         if path:
-            self._open_wav_window(path)
+            self._open_wav_window(path, docked=docked is True)
 
-    def _open_wav_window(self, path, cleanup=None):
+    def _open_wav_window(self, path, cleanup=None, track=None, docked=False):
         try:
             if not pathlib.Path(path).is_file() or pathlib.Path(path).suffix.lower() != ".wav":
                 raise ValueError("Choose a valid local .wav file.")
@@ -704,7 +625,13 @@ class HQFeatures:
                 previous.close()
             viewer = VisualizerWindow(self, path, cleanup=cleanup)
             self._wav_viewer = viewer
-            viewer.lift()
+            if hasattr(self, "attach_player"):
+                self.attach_player(viewer, track)
+            if docked:
+                viewer.minimise_to_bar()
+                viewer.toggle_play()
+            else:
+                viewer.lift()
             return viewer
         except Exception as error:
             if cleanup:
@@ -724,7 +651,7 @@ class HQFeatures:
                 "yet supported by the reactive visualiser.")
         self._open_wav_window(path)
 
-    def visualize_private_wav(self):
+    def visualize_private_wav(self, docked=False):
         """Download a selected authorised WAV using a 120-second signed URL.
 
         No permanent cache: private master exists only in a system temporary
@@ -767,7 +694,8 @@ class HQFeatures:
                 raise
         def loaded(result):
             local_path, folder = result
-            self._open_wav_window(local_path, cleanup=folder.cleanup)
+            self._open_wav_window(local_path, cleanup=folder.cleanup, track=track,
+                                  docked=docked is True)
             self.status.set("WAV is playing locally; temporary audio is deleted on close.")
         self.run_job(load_private, loaded)
 
@@ -868,15 +796,196 @@ class HQFeatures:
 
     def build_releases(self, parent):
         self.section(parent, "RELEASE PLANNER",
-                     "Add albums and other releases, then manage production stages and dates. Internal changes don't auto-publish.")
+                     "Month calendar of release dates and DistroKid submission deadlines. Internal changes don't auto-publish.")
+        today = datetime.date.today()
+        self._cal_year, self._cal_month = today.year, today.month
+        self._cal_selected = today
+        settings = load_settings()
+        self.lead_days_var = tk.StringVar(value=str(settings.get("distrokid_lead_days", 14)))
+        header = tk.Frame(parent, bg=aero.SURFACE)
+        header.pack(fill="x", padx=14, pady=(10, 4))
+        self.button(header, "Previous", lambda: self._shift_calendar(-1), "ghost").pack(side="left")
+        self.cal_title = self.label(header, "", 13, True)
+        self.cal_title.pack(side="left", padx=12)
+        self.button(header, "Next", lambda: self._shift_calendar(1), "ghost").pack(side="left")
+        self.label(header, "DistroKid lead days", 9, color=aero.DIM).pack(side="left", padx=(18, 6))
+        lead = tk.Entry(header, textvariable=self.lead_days_var, width=4, font=aero.font(10))
+        lead.pack(side="left")
+        self.button(header, "Save lead time", self._save_lead_days, "secondary").pack(side="left", padx=8)
+        self.cal_canvas = tk.Canvas(parent, bg=aero.CARD, highlightthickness=1,
+                                    highlightbackground=aero.LINE, height=248)
+        self.cal_canvas.pack(fill="x", padx=14, pady=(4, 6))
+        self.cal_canvas.bind("<Configure>", lambda _e: self.paint_release_calendar())
+        self.cal_canvas.bind("<Button-1>", self._calendar_click)
+        self.cal_detail = self.label(parent, "Select a day to see releases and DistroKid deadlines.",
+                                     9, color=aero.DIM)
+        self.cal_detail.pack(fill="x", padx=16, pady=(0, 4))
         self.grid(parent, "releases", ("title", "artist", "stage", "date"),
                   {"title": 280, "artist": 210})
         self.actionbar(parent, [
             ("ADD ALBUM", self.add_album),
             ("ADD ARTIST", self.add_artist),
             ("EDIT RELEASE", self.edit_release),
+            ("UPLOAD COVER", self.upload_selected_cover),
             ("OPEN DISTROKID", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
         ])
+        self.paint_release_calendar()
+
+    def _lead_days(self):
+        try:
+            return max(1, min(90, int(self.lead_days_var.get())))
+        except (TypeError, ValueError, AttributeError):
+            return 14
+
+    def _save_lead_days(self):
+        days = self._lead_days()
+        self.lead_days_var.set(str(days))
+        save_settings({"distrokid_lead_days": days})
+        if hasattr(self, "settings"):
+            self.settings["distrokid_lead_days"] = days
+        self.paint_release_calendar()
+        self.status.set(f"DistroKid lead time set to {days} day(s) before release.")
+
+    def _shift_calendar(self, delta):
+        self._cal_year, self._cal_month = shift_month(self._cal_year, self._cal_month, delta)
+        self.paint_release_calendar()
+
+    def paint_release_calendar(self):
+        canvas = getattr(self, "cal_canvas", None)
+        if canvas is None or not canvas.winfo_exists():
+            return
+        canvas.delete("all")
+        width = max(canvas.winfo_width(), 640)
+        height = max(canvas.winfo_height(), 220)
+        year, month = self._cal_year, self._cal_month
+        self.cal_title.configure(text=datetime.date(year, month, 1).strftime("%B %Y"))
+        lead = self._lead_days()
+        names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        left, top = 8, 8
+        cell_w = (width - 16) / 7
+        cell_h = (height - 28) / 6
+        for i, name in enumerate(names):
+            canvas.create_text(left + i * cell_w + cell_w / 2, top + 8, text=name,
+                               fill=aero.DIM, font=aero.font(8, "semi"))
+        today = datetime.date.today()
+        artists = {a["id"]: a["name"] for a in getattr(self, "artists", [])}
+        self._cal_cells = []
+        for row, week in enumerate(month_weeks(year, month)):
+            for col, day in enumerate(week):
+                x0 = left + col * cell_w
+                y0 = top + 18 + row * cell_h
+                x1, y1 = x0 + cell_w - 3, y0 + cell_h - 3
+                in_month = day.month == month
+                selected = day == getattr(self, "_cal_selected", None)
+                fill = "#2a3148" if selected else ("#1d2133" if in_month else "#161926")
+                canvas.create_rectangle(x0, y0, x1, y1, fill=fill, outline=aero.LINE)
+                canvas.create_text(x0 + 6, y0 + 10, text=str(day.day), anchor="w",
+                                   fill=aero.TEXT if in_month else aero.FAINT,
+                                   font=aero.font(8, "semi" if day == today else "normal"))
+                events = events_on_day(getattr(self, "releases", []), day, lead)
+                yy = y0 + 22
+                for event in events[:3]:
+                    release = event["release"]
+                    label = release.get("title") or "Release"
+                    color = aero.ACCENT if event["kind"] == "release" else aero.AERO
+                    prefix = "● " if event["kind"] == "release" else "▸ "
+                    canvas.create_text(x0 + 6, yy, text=prefix + label, anchor="w",
+                                       fill=color, font=aero.font(7), width=cell_w - 12)
+                    yy += 12
+                if len(events) > 3:
+                    canvas.create_text(x0 + 6, yy, text=f"+{len(events) - 3} more",
+                                       anchor="w", fill=aero.DIM, font=aero.font(7))
+                self._cal_cells.append((x0, y0, x1, y1, day, events, artists))
+        self._show_calendar_detail(getattr(self, "_cal_selected", today))
+
+    def _calendar_click(self, event):
+        for x0, y0, x1, y1, day, _events, _artists in getattr(self, "_cal_cells", []):
+            if x0 <= event.x <= x1 and y0 <= event.y <= y1:
+                self._cal_selected = day
+                if day.month != self._cal_month:
+                    self._cal_year, self._cal_month = day.year, day.month
+                self.paint_release_calendar()
+                return
+
+    def _show_calendar_detail(self, day):
+        if not hasattr(self, "cal_detail"):
+            return
+        events = events_on_day(getattr(self, "releases", []), day, self._lead_days())
+        if not events:
+            self.cal_detail.configure(text=f"{day.isoformat()}  ·  No releases or DistroKid deadlines.")
+            return
+        bits = []
+        for event in events:
+            release = event["release"]
+            planned = parse_iso_date(release.get("planned_date"))
+            deadline = distrokid_deadline(planned, self._lead_days()) if planned else None
+            if event["kind"] == "release":
+                bits.append(f"Release: {release.get('title')} ({release.get('status')})")
+            else:
+                bits.append(f"DistroKid deadline: {release.get('title')} (release {planned})")
+            if deadline:
+                bits.append(f"submit by {deadline.isoformat()}")
+        self.cal_detail.configure(text=f"{day.isoformat()}  ·  " + "  ·  ".join(bits))
+        match = next((e["release"] for e in events if e["kind"] == "release"), events[0]["release"])
+        tree = self.tables.get("releases")
+        if tree is not None and tree.exists(str(match["id"])):
+            tree.selection_set(str(match["id"]))
+            tree.see(str(match["id"]))
+
+    def upload_selected_cover(self):
+        release = None
+        if getattr(self, "active_page", "") == "Artwork QA":
+            release = self._artwork_release()
+        if release is None:
+            release = self.selected_record("releases", self.releases)
+        if release:
+            self.upload_cover_for(release)
+
+    def _artwork_release(self):
+        box = getattr(self, "art_release_box", None)
+        if box is None:
+            return None
+        index = box.current()
+        if index < 0 or index >= len(self.releases):
+            return None
+        return self.releases[index]
+
+    def upload_cover_for(self, release):
+        if self.api.role not in ("owner", "editor"):
+            return messagebox.showerror("Not authorised", "Only Owner and Editor may upload cover art.")
+        path = filedialog.askopenfilename(
+            title="Choose cover art for " + release.get("title", "release"),
+            filetypes=[("Cover art", "*.png *.jpg *.jpeg")])
+        if not path:
+            return
+        try:
+            info = inspect_cover(path)
+        except Exception as exc:
+            return messagebox.showerror("Cover art", str(exc))
+        if not info["approved_dimensions"]:
+            if not messagebox.askyesno(
+                    "Cover dimensions",
+                    f"{info['width']} × {info['height']} · {info['format']}\n"
+                    f"{info['message']}\n\nUpload this cover anyway?"):
+                return
+        self.status.set("Uploading private cover art…")
+
+        def work():
+            return self.api.upload_cover(path, release["id"], release.get("cover_path"))
+
+        def done(result):
+            remote, _info = result
+            release["cover_path"] = remote
+            try:
+                from PIL import Image
+                with Image.open(path) as img:
+                    self.covers.remember(release["id"], img.convert("RGB"))
+            except Exception:
+                pass
+            self.status.set("Cover art saved privately. Syncing library…")
+            self.refresh()
+
+        self.run_job(work, done)
 
     def release_fields(self):
         return [
@@ -988,17 +1097,19 @@ class HQFeatures:
     def build_release_prep(self, parent):
         self.section(parent, "DISTROKID RELEASE PREPARATION",
                      "Generate a metadata checklist locally; no automatic DistroKid submission.")
-        self.label(parent, "Select album or EP", 12).pack(anchor="w", padx=18)
-        self.release_prep_box = ttk.Combobox(parent, state="readonly")
-        self.release_prep_box.pack(fill="x", padx=18, pady=(4, 10))
+        self.label(parent, "Select album or EP", 11, True).pack(anchor="w", padx=14, pady=(14, 0))
+        self.release_prep_box = ttk.Combobox(parent, state="readonly", font=aero.font(10))
+        self.release_prep_box.pack(fill="x", padx=14, pady=(6, 10))
         self.actionbar(parent, [
             ("EXPORT RELEASE MANIFEST", self.export_manifest),
             ("OPEN DISTROKID MY MUSIC", lambda: webbrowser.open("https://distrokid.com/mymusic/")),
         ])
-        self.label(parent, "Only approved private recordings should be used for release. "
+        note = self.label(parent, "Only approved private recordings should be used for release. "
                    "Review correct final artwork, metadata, songwriter credits, "
-                   "samples, lyrics and distribution rights before uploading.", 11,
-                   color="#c1aaca").pack(fill="x", padx=18, pady=16)
+                   "samples, lyrics and distribution rights before uploading.", 10,
+                   color=aero.DIM)
+        note.configure(wraplength=640, justify="left")
+        note.pack(fill="x", padx=14, pady=12)
 
     def export_manifest(self):
         index = self.release_prep_box.current()
@@ -1032,13 +1143,76 @@ class HQFeatures:
 
     def build_artwork_qa(self, parent):
         self.section(parent, "ALBUM ARTWORK QUALITY CONTROL",
-                     "Inspect artwork locally without replacing approved label images.")
+                     "Inspect a local cover, then attach it to a private release. Artwork is never published from HQ.")
         self.art_status = tk.StringVar(value="Choose an official cover JPG or PNG for inspection.")
-        self.button(parent, "CHECK ALBUM ARTWORK", self.check_artwork).pack(
-            anchor="w", padx=18, pady=10)
-        tk.Label(parent, textvariable=self.art_status, bg="#211629", fg="#e9d8f0",
-                 justify="left", wraplength=800, font=("Segoe UI", 12),
-                 padx=20, pady=20).pack(fill="x", padx=18, pady=12)
+        row = tk.Frame(parent, bg=aero.SURFACE)
+        row.pack(fill="both", expand=True, padx=14, pady=14)
+        self.art_preview = tk.Canvas(row, width=280, height=280, bg=aero.SURFACE,
+                                     highlightthickness=0, bd=0)
+        self.art_preview.pack(side="left", anchor="n", padx=(0, 22))
+        self._show_art_preview(None)
+        side = tk.Frame(row, bg=aero.SURFACE)
+        side.pack(side="left", fill="both", expand=True)
+        self.label(side, "Release", 10, True, aero.DIM).pack(anchor="w")
+        self.art_release_box = ttk.Combobox(side, state="readonly", font=aero.font(10))
+        self.art_release_box.pack(fill="x", pady=(4, 12))
+        self.art_release_box.bind("<<ComboboxSelected>>", lambda _e: self.refresh_cover_preview())
+        actions = aero.FlowBar(side)
+        actions.pack(fill="x", pady=(0, 12))
+        actions.add(self.button(actions, "CHECK ALBUM ARTWORK", self.check_artwork))
+        actions.add(self.button(actions, "UPLOAD COVER TO RELEASE", self.upload_selected_cover, "secondary"))
+        tk.Label(side, textvariable=self.art_status, bg=aero.CARD, fg=aero.TEXT,
+                 justify="left", anchor="w", wraplength=320, font=aero.font(11),
+                 highlightthickness=1, highlightbackground=aero.LINE,
+                 padx=18, pady=16).pack(fill="x")
+
+    def refresh_cover_preview(self):
+        box = getattr(self, "art_release_box", None)
+        if box is None:
+            return
+        artists = {a["id"]: a["name"] for a in getattr(self, "artists", [])}
+        box["values"] = [
+            r["title"] + "  ·  " + artists.get(r["artist_id"], "")
+            for r in getattr(self, "releases", [])
+        ]
+        if self.releases and box.current() < 0:
+            box.current(0)
+        release = self._artwork_release()
+        if release and hasattr(self, "covers"):
+            artist = next((a for a in self.artists if a["id"] == release["artist_id"]), {})
+            image = self.covers.resolve(release, artist, release.get("title"))
+            self._show_art_image(image)
+            remembered = getattr(self, "covers", None) and str(release.get("id")) in getattr(self.covers, "_images", {})
+            source = "uploaded cover" if release.get("cover_path") or remembered else "artist artwork fallback"
+            self.art_status.set(
+                f"{release.get('title')}\nShowing {source}.\n"
+                "Upload a JPG or PNG to store it privately with this release.")
+
+    def _show_art_preview(self, path):
+        from PIL import Image, ImageTk
+        canvas = Image.new("RGBA", (280, 280), aero.rgb(aero.SURFACE) + (255,))
+        if path:
+            with Image.open(path) as im:
+                im.draft("RGB", (560, 560))
+                canvas.alpha_composite(aero.rounded(im.convert("RGB"), 280, 20))
+        else:
+            aero.glass(canvas, (0, 0, 280, 280), 20, flat=aero.CARD, gloss=20, edge=70, drop=False)
+            canvas.alpha_composite(aero.icon("image", 56, aero.FAINT), (112, 112))
+        self._art_photo = ImageTk.PhotoImage(canvas.convert("RGB"), master=self.art_preview)
+        self.art_preview.delete("all")
+        self.art_preview.create_image(0, 0, image=self._art_photo, anchor="nw")
+
+    def _show_art_image(self, image):
+        from PIL import Image, ImageTk
+        canvas = Image.new("RGBA", (280, 280), aero.rgb(aero.SURFACE) + (255,))
+        if image is not None:
+            canvas.alpha_composite(aero.rounded(image.convert("RGB"), 280, 20))
+        else:
+            aero.glass(canvas, (0, 0, 280, 280), 20, flat=aero.CARD, gloss=20, edge=70, drop=False)
+            canvas.alpha_composite(aero.icon("image", 56, aero.FAINT), (112, 112))
+        self._art_photo = ImageTk.PhotoImage(canvas.convert("RGB"), master=self.art_preview)
+        self.art_preview.delete("all")
+        self.art_preview.create_image(0, 0, image=self._art_photo, anchor="nw")
 
     def check_artwork(self):
         path = filedialog.askopenfilename(
@@ -1053,6 +1227,7 @@ class HQFeatures:
                 f"{info['width']} × {info['height']} · {info['format']} · {info['mode']}\n"
                 f"{info['message']}\n"
                 "This is a local check only. Artwork remains unchanged.")
+            self._show_art_preview(path)
         except Exception as e:
             messagebox.showerror("Artwork check failed", str(e))
 
@@ -1065,7 +1240,8 @@ class HQFeatures:
             return messagebox.showerror("Access", "Reviewers cannot edit artist or release data.")
         win = tk.Toplevel(self)
         win.title(title + " · Unbound Frequency HQ")
-        win.configure(bg="#17111f")
+        win.configure(bg=aero.SURFACE)
+        aero.theme_window(win)
         width = min(650, self.winfo_screenwidth() - 90)
         height = min(max(440, 165 + 75 * len(fields)),
                      self.winfo_screenheight() - 110)
@@ -1074,22 +1250,24 @@ class HQFeatures:
         win.transient(self)
         win.grab_set()
         controls = {}
-        header = tk.Frame(win, bg="#201629", padx=25, pady=17)
+        header = tk.Frame(win, bg=aero.CARD, padx=25, pady=17)
         header.pack(fill="x")
         heading = ("CREATE PRIVATE LABEL RECORD"
                    if title.lower().startswith("add")
                    else "EDIT PRIVATE LABEL RECORD")
-        self.label(header, heading, 10, True, "#c49bda").pack(fill="x")
-        self.label(header, title, 22, True).pack(fill="x", pady=(4, 0))
-        area = tk.Frame(win, bg="#17111f")
+        self.label(header, heading, 8, True, aero.ACCENT_SOFT).pack(fill="x")
+        self.label(header, title, 18, True).pack(fill="x", pady=(4, 0))
+        buttons = tk.Frame(win, bg=aero.CARD, padx=23, pady=14)
+        buttons.pack(side="bottom", fill="x")
+        area = tk.Frame(win, bg=aero.SURFACE)
         area.pack(fill="both", expand=True)
-        canvas = tk.Canvas(area, bg="#17111f", highlightthickness=0)
+        canvas = tk.Canvas(area, bg=aero.SURFACE, highlightthickness=0)
         scroll = ttk.Scrollbar(area, orient="vertical",
                                command=canvas.yview)
         canvas.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
         canvas.pack(side="left", fill="both", expand=True)
-        body = tk.Frame(canvas, bg="#17111f", padx=25, pady=15)
+        body = tk.Frame(canvas, bg=aero.SURFACE, padx=25, pady=15)
         inside = canvas.create_window((0, 0), window=body, anchor="nw")
         body.bind("<Configure>", lambda _e: canvas.configure(
             scrollregion=canvas.bbox("all")))
@@ -1099,18 +1277,19 @@ class HQFeatures:
             -1 if event.delta > 0 else 1, "units"))
         for f in fields:
             key = f["key"]
-            self.label(body, f["label"], 10).pack(fill="x", pady=(6, 2))
+            self.label(body, f["label"], 10, color=aero.DIM).pack(fill="x", pady=(8, 3))
             value = record.get(key, "") or ""
             if f.get("options"):
-                control = ttk.Combobox(body, values=f["options"], state="readonly")
+                control = ttk.Combobox(body, values=f["options"], state="readonly", font=aero.font(10))
                 control.set(value or str(f["options"][0]))
             elif f.get("multiline"):
-                control = tk.Text(body, height=3, wrap="word")
+                control = tk.Text(body, height=3, wrap="word", font=aero.font(10))
                 control.insert("1.0", value)
             else:
-                control = tk.Entry(body)
+                control = tk.Entry(body, font=aero.font(10))
                 control.insert(0, str(value))
-            control.pack(fill="x", pady=(0, 4))
+            plain = isinstance(control, tk.Entry) and not isinstance(control, ttk.Entry)
+            control.pack(fill="x", pady=(0, 4), ipady=6 if plain else 0)
             controls[key] = control
 
         def save():
@@ -1152,8 +1331,6 @@ class HQFeatures:
             self.run_job(lambda: writer(data), completed)
 
         self.polish_forms(body)
-        buttons = tk.Frame(win, bg="#201629", padx=23, pady=16)
-        buttons.pack(fill="x")
         self.button(buttons, "SAVE CHANGES", save).pack(
             side="left", fill="x", expand=True, padx=(0, 10))
         self.button(buttons, "CANCEL", win.destroy,
