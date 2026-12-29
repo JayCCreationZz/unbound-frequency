@@ -17,7 +17,18 @@ from tusclient import client as tus_client
 from hq_features import HQFeatures
 from branding import brand_icon
 from updater import BUILD_SHA, VERSION, latest_available_installer, compare_installers
-from PIL import ImageTk
+from PIL import Image, ImageTk
+
+import aero
+from aero_shell import AeroShell
+from cover_art import (
+    COVER_BUCKET, MIGRATION_HINT, CoverLibrary, inspect_cover, remote_cover_path,
+    store_cached_bytes,
+)
+from hq_settings import load_settings, save_settings
+from media_keys import MediaKeyListener, shortcut_action, typing_widget
+from notify import windows_toast
+from release_calendar import reminder_digest, upcoming_reminders
 
 URL = "https://pljvovvcfeacrncdhzev.supabase.co"
 PUB = "sb_publishable_zlc0xO4dOu2TKI9jl-WQpw_iwKbuN2n"
@@ -27,9 +38,7 @@ FORMATS = {
     ".wav": "audio/wav", ".flac": "audio/flac", ".mp3": "audio/mpeg",
     ".aiff": "audio/aiff", ".aif": "audio/aiff", ".m4a": "audio/mp4",
 }
-BG, PANEL, TEXT, DIM, ACCENT = (
-    "#0d0912", "#211629", "#f7edf9", "#c1aecb", "#bd7add",
-)
+BG, PANEL, TEXT, DIM, ACCENT = (aero.BASE, aero.CARD, aero.TEXT, aero.DIM, aero.ACCENT)
 
 
 class API:
@@ -159,13 +168,59 @@ class API:
             json={"expiresIn": 120})
         return r["signedURL"]
 
+    def sign_cover(self, path, expires=300):
+        escaped = requests.utils.quote(path, safe="/")
+        r = self.request(
+            "POST", f"/storage/v1/object/sign/{COVER_BUCKET}/{escaped}",
+            json={"expiresIn": expires})
+        return r["signedURL"]
 
-class HQ(HQFeatures, tk.Tk):
+    def upload_cover(self, local_path, release_id, previous_path=None):
+        if self.role not in ("owner", "editor"):
+            raise PermissionError("Only Owner and Editor may upload cover art.")
+        info = inspect_cover(local_path)
+        remote = remote_cover_path(release_id, local_path)
+        file = pathlib.Path(local_path)
+        headers = {
+            "apikey": PUB,
+            "Authorization": "Bearer " + self.token,
+            "Content-Type": info["content_type"],
+            "x-upsert": "true",
+        }
+        try:
+            response = requests.post(
+                URL + f"/storage/v1/object/{COVER_BUCKET}/{remote}",
+                headers=headers, data=file.read_bytes(), timeout=60)
+        except requests.RequestException as exc:
+            raise RuntimeError("Cover upload failed: " + str(exc)) from exc
+        if response.status_code in (400, 404) and "Bucket not found" in (response.text or ""):
+            raise RuntimeError(MIGRATION_HINT)
+        if not response.ok:
+            raise RuntimeError(
+                f"Cover upload rejected ({response.status_code}): {response.text[:200]}")
+        try:
+            self.update("uf_managed_releases", release_id, {"cover_path": remote})
+        except Exception as exc:
+            raise RuntimeError(MIGRATION_HINT + " " + str(exc)) from exc
+        if previous_path and previous_path != remote:
+            try:
+                escaped = requests.utils.quote(previous_path, safe="/")
+                requests.delete(
+                    URL + f"/storage/v1/object/{COVER_BUCKET}/{escaped}",
+                    headers={"apikey": PUB, "Authorization": "Bearer " + self.token},
+                    timeout=30)
+            except requests.RequestException:
+                pass
+        return remote, info
+
+
+class HQ(AeroShell, HQFeatures, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("UNBOUND FREQUENCY HQ 2.5 | Windows")
-        self.geometry("980x690")
-        self.minsize(960, 630)
+        self.title(f"Unbound Frequency HQ {VERSION}")
+        self.geometry("1040x700")
+        self.minsize(980, 640)
+        aero.init_fonts(self)
         self.configure(bg=BG)
         self._uf_icon = ImageTk.PhotoImage(brand_icon())
         self.iconphoto(True, self._uf_icon)
@@ -175,85 +230,54 @@ class HQ(HQFeatures, tk.Tk):
         self.applications, self.tasks = [], []
         self.file_path = ""
         self.busy = False
+        self.covers = CoverLibrary()
+        self.settings = load_settings()
+        self._media_keys = MediaKeyListener()
         self._style()
+        self._glass_window = tk.BooleanVar(master=self, value=False)
+        aero.theme_window(self)
+        self.protocol("WM_DELETE_WINDOW", self._quit)
         self.login_screen()
 
+    def _quit(self):
+        self._media_keys.stop()
+        self.destroy()
+
     def _style(self):
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure("Treeview", background="#17121f", foreground=TEXT,
-                        fieldbackground="#17121f", rowheight=38, borderwidth=0,
-                        font=("Segoe UI", 10))
-        style.configure("Treeview.Heading", background="#30213c", foreground="#e9d8f1",
-                        padding=(12, 12), font=("Segoe UI", 10, "bold"),
-                        relief="flat")
-        style.map("Treeview", background=[("selected", "#583269")],
-                  foreground=[("selected", "#ffffff")])
-        style.configure("TCombobox", padding=9, font=("Segoe UI", 10),
-                        fieldbackground="#eee8f2", foreground="#1d1526",
-                        bordercolor="#594569", lightcolor="#594569",
-                        darkcolor="#594569", arrowcolor="#583568")
-        style.map("TCombobox",
-                  fieldbackground=[("readonly", "#eee8f2")],
-                  foreground=[("readonly", "#1d1526")])
-        style.configure("Vertical.TScrollbar", background="#352340",
-                        troughcolor="#15101a", borderwidth=0,
-                        arrowcolor="#d4b0e4")
-        style.configure("Studio.Treeview", background="#17131e",
-                        fieldbackground="#17131e", foreground="#f4ecf6",
-                        rowheight=41, borderwidth=0, font=("Segoe UI", 10))
-        style.configure("Studio.Treeview.Heading", background="#30233a",
-                        foreground="#e4d0ed", relief="flat",
-                        padding=(13, 13), font=("Segoe UI", 10, "bold"))
-        style.map("Studio.Treeview", background=[("selected", "#633777")],
-                  foreground=[("selected", "#ffffff")])
-        style.configure("Studio.Horizontal.TProgressbar", troughcolor="#261b31",
-                        background=ACCENT, borderwidth=0, thickness=9)
+        aero.apply_ttk(self)
 
     def label(self, parent, value, size=11, bold=False, color=TEXT):
         return tk.Label(parent, text=value, bg=parent.cget("bg"), fg=color,
-                        font=("Segoe UI", size, "bold" if bold else "normal"),
+                        font=aero.font(size, "semi" if bold else "normal"),
                         anchor="w")
 
     def button(self, parent, title, action, variant="primary"):
-        """Accessible visual hierarchy with hover/focus feedback."""
-        palette = {
-            "primary": ("#d4a5ef", "#190d22", "#e6c1ff", "#100a18"),
-            "secondary": ("#32213e", "#f3e7f7", "#49305a", "#ffffff"),
-            "ghost": ("#18121f", "#cdbcd4", "#382448", "#ffffff"),
-            "danger": ("#542237", "#ffe3ed", "#75314c", "#ffffff"),
-        }
-        bg, fg, hover, hot_fg = palette.get(variant, palette["primary"])
-        btn = tk.Button(parent, text=title, command=action, bg=bg, fg=fg,
-                        activebackground=hover, activeforeground=hot_fg,
-                        bd=0, relief="flat", cursor="hand2",
-                        font=("Segoe UI", 10, "bold"), padx=17, pady=11,
-                        highlightthickness=2, highlightbackground=bg,
-                        highlightcolor="#efd8fc", takefocus=True)
-        btn.bind("<Enter>", lambda _e: btn.configure(bg=hover, fg=hot_fg))
-        btn.bind("<Leave>", lambda _e: btn.configure(bg=bg, fg=fg))
-        return btn
+        """Glossy Aero button with hover and keyboard-focus feedback."""
+        return aero.GlassButton(parent, title, action, variant)
 
     def polish_forms(self, widget):
-        """Keep Win32 form fields consistent with the dark studio theme."""
+        """Keep form fields consistent with the dark glass theme."""
         for child in widget.winfo_children():
             if isinstance(child, ttk.Entry):
                 # ttk widgets use ttk.Style and do not accept classic Tk -bg/-fg.
                 pass
             elif isinstance(child, tk.Entry):
                 child.configure(
-                    bg="#120e19", fg="#f6eaf7",
-                    insertbackground="#ffffff", relief="flat",
-                    highlightthickness=1,
-                    highlightbackground="#604575",
-                    highlightcolor="#d1a0ea")
+                    bg=aero.FIELD, fg=TEXT, insertbackground="#ffffff",
+                    relief="flat", bd=0, highlightthickness=1,
+                    highlightbackground=aero.LINE, highlightcolor=ACCENT,
+                    selectbackground=aero.SELECT, selectforeground="#ffffff")
             elif isinstance(child, tk.Text):
-                child.configure(bg="#120e19", fg="#f6eaf7",
+                child.configure(bg=aero.FIELD, fg=TEXT,
                                 insertbackground="#ffffff",
-                                relief="flat", padx=9, pady=9)
+                                relief="flat", bd=0, padx=9, pady=8,
+                                highlightthickness=1,
+                                highlightbackground=aero.LINE, highlightcolor=ACCENT,
+                                selectbackground=aero.SELECT)
             self.polish_forms(child)
 
     def clear(self):
+        self.teardown_shell()
         for child in list(self.winfo_children()):
             child.destroy()
 
@@ -302,50 +326,71 @@ class HQ(HQFeatures, tk.Tk):
             self.unbind_all(f"<Control-Key-{number}>")
         self.unbind_all("<Control-k>")
         self.unbind_all("<Control-K>")
+        self.unbind_all("<F10>")
+        for sequence in ("<space>", "<Left>", "<Right>", "<Up>", "<Down>"):
+            self.unbind_all(sequence)
         self.clear()
-        self.status = tk.StringVar(value="SECURE SIGN-IN  /  PRIVATE LABEL OPERATIONS")
-        outer = tk.Frame(self, bg=BG)
-        outer.pack(fill="both", expand=True)
-        panel = tk.Frame(outer, bg="#1b1323", padx=47, pady=37,
-                         highlightthickness=1, highlightbackground="#684476")
-        panel.place(relx=.5, rely=.48, anchor="center", width=590)
-        self.label(panel, "UNBOUND  /  FREQUENCY", 32, True).pack(
-            fill="x", pady=(0, 4))
-        self.label(panel, "HQ STUDIO  2.1   •   WINDOWS DESKTOP",
-                   11, True, "#d5a4e9").pack(fill="x", pady=(0, 22))
-        tk.Frame(panel, height=2, bg="#86519f").pack(fill="x", pady=(0, 21))
-        self.label(panel, "SIGN IN TO YOUR CONTROL ROOM",
-                   17, True).pack(fill="x", pady=(0, 17))
-        self.label(panel, "STAFF EMAIL", 10, True, "#d6c1df").pack(fill="x")
-        self.email = tk.Entry(panel, font=("Segoe UI", 12), bd=0, relief="flat",
-                              bg="#0e0a13", fg="#ffffff", insertbackground="#ffffff",
-                              highlightthickness=1, highlightbackground="#634378",
-                              highlightcolor="#d7a2ee")
-        self.email.pack(fill="x", ipady=11, pady=(7, 15))
-        self.label(panel, "PASSWORD", 10, True, "#d6c1df").pack(fill="x")
-        self.password = tk.Entry(panel, show="•", font=("Segoe UI", 12),
-                                 bd=0, relief="flat", bg="#0e0a13", fg="#ffffff",
-                                 insertbackground="#ffffff", highlightthickness=1,
-                                 highlightbackground="#634378",
-                                 highlightcolor="#d7a2ee")
-        self.password.pack(fill="x", ipady=11, pady=(7, 18))
+        self.status = tk.StringVar(value="Secure sign-in  ·  Private label operations")
+        stage = tk.Canvas(self, bg=BG, highlightthickness=0, bd=0)
+        stage.pack(fill="both", expand=True)
+        scene = aero.Scene(stage)
+        card = aero.SURFACE
+        panel = tk.Frame(stage, bg=card)
+        self.label(panel, "Staff email", 10, True, DIM).pack(fill="x")
+        self.email = tk.Entry(panel, font=aero.font(12))
+        self.email.pack(fill="x", ipady=10, pady=(6, 14))
+        self.label(panel, "Password", 10, True, DIM).pack(fill="x")
+        self.password = tk.Entry(panel, show="•", font=aero.font(12))
+        self.password.pack(fill="x", ipady=10, pady=(6, 20))
         self.password.bind("<Return>", lambda _e: self.sign_in())
         self.email.bind("<Return>", lambda _e: self.password.focus_set())
-        self.button(panel, "ENTER THE MANAGEMENT HALL  →",
-                    self.sign_in).pack(fill="x")
-        self.label(
-            panel, "Private Supabase authentication. Your unreleased recordings "
-                   "stay protected by staff roles and storage permissions.",
-            10, color="#c0aacc").pack(fill="x", pady=(20, 0))
-        actions = tk.Frame(panel, bg="#1b1323")
-        actions.pack(fill="x", pady=(17, 0))
-        self.button(actions, "OPEN WEB MANAGEMENT HALL",
-                    lambda: __import__("webbrowser").open(
-                        "https://jayccreationzz.github.io/unbound-frequency/management.html"),
-                    "ghost").pack(fill="x")
-        tk.Label(outer, textvariable=self.status, bg=BG, fg="#d1b1dc",
-                 font=("Segoe UI", 10), wraplength=900).pack(
-                     side="bottom", pady=20)
+        aero.GlassButton(panel, "Sign in", self.sign_in, height=42, size=11).pack(fill="x")
+        aero.GlassButton(panel, "Open web Management Hall",
+                         lambda: webbrowser.open(
+                             "https://jayccreationzz.github.io/unbound-frequency/management.html"),
+                         "ghost", height=38).pack(fill="x", pady=(10, 0))
+        note = self.label(panel, "Private Supabase authentication. Your unreleased recordings "
+                          "stay protected by staff roles and storage permissions.", 9, color=aero.FAINT)
+        note.configure(wraplength=360, justify="left")
+        note.pack(fill="x", pady=(16, 0))
+        self.polish_forms(panel)
+        item = stage.create_window(0, 0, window=panel, anchor="nw", width=370)
+        logo = brand_icon().resize((44, 44), Image.LANCZOS)
+        covers = [aero.cover_for({"slug": s}) for s in
+                  ("saint-monroe", "sons-of-ragnarok", "necrostatic", "the-gallows-saints")]
+        state = {}
+
+        def paint(_e=None):
+            w, h = stage.winfo_width(), stage.winfo_height()
+            if w < 200 or h < 200:
+                return
+            img = aero.backdrop(w, h)
+            cw, ch = 880, 520
+            x0, y0 = (w - cw) // 2, (h - ch) // 2 - 10
+            aero.glass(img, (x0, y0, x0 + cw, y0 + ch), 24, opacity=140, gloss=40, edge=130)
+            # Collage of roster artwork.
+            for i, cover in enumerate(covers):
+                cx, cy = x0 + 30 + (i % 2) * 196, y0 + 30 + (i // 2) * 196
+                aero.shadow(img, (cx, cy, cx + 182, cy + 182), 16, 8, 150)
+                aero.paste(img, aero.rounded(cover, 182, 16), cx, cy)
+            right = (x0 + 440, y0 + 12, x0 + cw - 12, y0 + ch - 12)
+            aero.glass(img, right, 16, flat=card, gloss=0, edge=50, drop=False)
+            aero.paste(img, logo, right[0] + 28, right[1] + 30)
+            scene.begin(img)
+            scene.text(right[0] + 84, right[1] + 43, "Unbound Frequency", 15, "bold")
+            scene.text(right[0] + 84, right[1] + 65, f"HQ Studio {VERSION}", 9, "semi", aero.ACCENT_SOFT)
+            scene.text(right[0] + 28, right[1] + 118, "Sign in to your control room", 16, "bold")
+            scene.text(x0 + 32, y0 + 448, "One label. No creative boundaries.", 14, "bold")
+            scene.text(x0 + 32, y0 + 476, "Private label operations for Windows", 10, fill="#c8cfe3")
+            state["status"] = scene.text(w / 2, y0 + ch + 26, self.status.get(), 10, fill="#dfe4f5", anchor="center")
+            scene.commit()
+            stage.coords(item, right[0] + 29, right[1] + 150)
+
+        def update(*_a):
+            if state.get("status") and stage.winfo_exists():
+                stage.itemconfigure(state["status"], text=self.status.get())
+        self.status.trace_add("write", update)
+        stage.bind("<Configure>", paint)
         self.email.focus_set()
 
     def sign_in(self):
@@ -361,55 +406,64 @@ class HQ(HQFeatures, tk.Tk):
     def load_workspace(self):
         """Professional desktop shell with permanent navigation and work area."""
         self.clear()
-        self.status = tk.StringVar(value=f"SECURE CONNECTION  /  {self.api.role.upper()}")
+        self.status = tk.StringVar(value=f"Secure connection  ·  {self.api.role.capitalize()}")
         # Fit the control room to a Windows laptop as well as large monitors.
-        width = min(1420, max(980, self.winfo_screenwidth() - 70))
-        height = min(860, max(650, self.winfo_screenheight() - 85))
+        width = min(1360, max(980, self.winfo_screenwidth() - 70))
+        height = min(840, max(640, self.winfo_screenheight() - 90))
         self.geometry(f"{width}x{height}")
-        top = tk.Frame(self, bg="#14101b", height=88, padx=28, pady=16)
-        top.pack(fill="x")
-        brand = tk.Frame(top, bg="#14101b")
-        brand.pack(side="left", fill="y")
-        self._header_icon = ImageTk.PhotoImage(
-            brand_icon().resize((58, 58)))
-        tk.Label(brand, image=self._header_icon, bg="#14101b",
-                 borderwidth=0).pack(side="left", padx=(0, 16))
-        nameplate = tk.Frame(brand, bg="#14101b")
-        nameplate.pack(side="left")
-        self.label(nameplate, "UNBOUND FREQUENCY", 21, True).pack(anchor="w")
-        self.label(nameplate, "LABEL OPERATIONS  /  HQ 2.5", 10, True,
-                   "#c58ddc").pack(anchor="w", pady=(1, 0))
-        self.button(top, "SIGN OUT", self.sign_out, "ghost").pack(side="right", padx=(9, 0))
-        self.button(top, "SYNC LIBRARY", self.refresh, "secondary").pack(side="right")
-        self.button(top, "WAV STUDIO", self.open_wav_visualizer,
-                    "secondary").pack(side="right", padx=(0, 9))
-        self.button(top, "CHECK UPDATES", self.check_for_updates,
-                    "secondary").pack(side="right", padx=(0, 9))
-        self.button(top, "QUICK SWITCH  Ctrl+K", self.open_quick_switch,
-                    "ghost").pack(side="right", padx=(0, 9))
-        tk.Frame(self, bg="#6d427f", height=1).pack(fill="x")
-        shell = tk.Frame(self, bg=BG)
-        shell.pack(fill="both", expand=True)
-        self.sidebar = tk.Frame(shell, bg="#16101e", width=248, padx=14, pady=19)
-        self.sidebar.pack(side="left", fill="y")
-        self.sidebar.pack_propagate(False)
-        self.workspace = tk.Frame(shell, bg=BG)
-        self.workspace.pack(side="left", fill="both", expand=True)
-        self.init_feature_views(self.workspace)
-        self.polish_forms(self.workspace)
+        self.build_shell()
         self.install_menu()
         self.bind_all("<Control-k>", self.open_quick_switch)
         self.bind_all("<Control-K>", self.open_quick_switch)
-        footer = tk.Frame(self, bg="#140f1b", padx=22, pady=11)
-        footer.pack(fill="x")
-        tk.Label(footer, text="●", bg="#140f1b", fg="#91d7b5",
-                 font=("Segoe UI", 13)).pack(side="left")
-        tk.Label(footer, textvariable=self.status, bg="#140f1b",
-                 fg="#d7c6df", anchor="w", font=("Segoe UI", 10)).pack(
-                     side="left", fill="x", expand=True, padx=10)
-        self.label(footer, "PRIVATE VAULT  •  NO AUTO-PUBLISHING", 9, True,
-                   "#b7a2bf").pack(side="right")
+        self.bind_all("<F10>", self.popup_menu)
+        self._bind_playback_shortcuts()
+        self._media_keys.start(lambda action: self.after(0, lambda: self._handle_media_action(action)))
         self.refresh()
+
+    def _bind_playback_shortcuts(self):
+        for sequence in ("<space>", "<Left>", "<Right>", "<Up>", "<Down>"):
+            self.bind_all(sequence, self._on_playback_shortcut)
+
+    def _on_playback_shortcut(self, event):
+        if typing_widget(event.widget):
+            return
+        action = shortcut_action(event.keysym)
+        if action:
+            self._handle_media_action(action)
+            return "break"
+
+    def _handle_media_action(self, action):
+        if action == "play_pause":
+            self._toggle()
+        elif action == "next":
+            self._skip(1)
+        elif action == "previous":
+            self._skip(-1)
+        elif action == "stop":
+            self._stop()
+        elif action == "volume_up":
+            self._nudge_volume(5)
+        elif action == "volume_down":
+            self._nudge_volume(-5)
+
+    def _nudge_volume(self, delta):
+        current = getattr(self, "_volume", 75)
+        self._set_volume(max(0.0, min(1.0, (current + delta) / 100)))
+        self._paint_progress()
+
+    def popup_menu(self, _event=None):
+        menu = getattr(self, "_app_menu", None)
+        if menu is None or not self._live():
+            return
+        x = self.stage.winfo_rootx() + self.stage.winfo_width() - 200
+        y = self.stage.winfo_rooty() + 62
+        try:
+            menu.tk_popup(x, y)
+        finally:
+            menu.grab_release()
+
+    def toggle_glass_window(self):
+        self._glass_window.set(aero.set_translucency(self, self._glass_window.get()))
 
     def open_quick_switch(self, _event=None):
         """Keyboard-accessible section switcher, never a second login surface."""
@@ -425,27 +479,25 @@ class HQ(HQFeatures, tk.Tk):
         dialog = tk.Toplevel(self)
         self._quick_switch = dialog
         dialog.title("Go to section")
-        dialog.configure(bg="#1e1728")
-        dialog.geometry("510x430")
+        dialog.configure(bg=aero.SURFACE)
+        dialog.geometry("510x460")
+        aero.theme_window(dialog)
         dialog.transient(self)
         dialog.grab_set()
         dialog.bind("<Escape>", lambda _e: dialog.destroy())
-        wrapper = tk.Frame(dialog, bg="#1e1728", padx=24, pady=22)
+        wrapper = tk.Frame(dialog, bg=aero.SURFACE, padx=24, pady=22)
         wrapper.pack(fill="both", expand=True)
-        self.label(wrapper, "GO TO SECTION", 17, True).pack(fill="x")
+        self.label(wrapper, "Go to section", 16, True).pack(fill="x")
         self.label(wrapper, "Type a section name, then press Enter.", 10,
-                   "#c8b3d3").pack(fill="x", pady=(3, 14))
+                   color=DIM).pack(fill="x", pady=(3, 14))
         query = tk.StringVar()
-        search = tk.Entry(wrapper, textvariable=query, font=("Segoe UI", 12),
-                          bg="#100c17", fg="#ffffff",
-                          insertbackground="#ffffff", relief="flat",
-                          highlightthickness=1, highlightbackground="#715083",
-                          highlightcolor="#d8a6e8")
+        search = tk.Entry(wrapper, textvariable=query, font=aero.font(12))
+        self.polish_forms(wrapper)
         search.pack(fill="x", ipady=10)
-        listing = tk.Listbox(wrapper, bg="#130f1b", fg="#e9deed",
-                             selectbackground="#603872", selectforeground="#fff",
+        listing = tk.Listbox(wrapper, bg=aero.CARD, fg=TEXT,
+                             selectbackground=aero.SELECT, selectforeground="#fff",
                              relief="flat", bd=0, highlightthickness=0,
-                             font=("Segoe UI", 11), activestyle="none")
+                             font=aero.font(11), activestyle="none")
         listing.pack(fill="both", expand=True, pady=(12, 8))
         def populate(*_args):
             listing.delete(0, "end")
@@ -517,7 +569,7 @@ class HQ(HQFeatures, tk.Tk):
     def install_menu(self):
         """Native desktop menu for users who prefer conventional Windows controls."""
         import webbrowser
-        menu = tk.Menu(self)
+        menu = tk.Menu(self, tearoff=0)
         file_menu = tk.Menu(menu, tearoff=0)
         file_menu.add_command(label="Refresh catalogue", command=self.refresh)
         file_menu.add_separator()
@@ -529,6 +581,9 @@ class HQ(HQFeatures, tk.Tk):
             view_menu.add_command(
                 label=name, accelerator=f"Ctrl+{index}",
                 command=lambda page=name: self.navigate(page))
+        view_menu.add_separator()
+        view_menu.add_checkbutton(label="See-through glass window", variable=self._glass_window,
+                                  command=self.toggle_glass_window)
         menu.add_cascade(label="View", menu=view_menu)
 
         tools_menu = tk.Menu(menu, tearoff=0)
@@ -547,6 +602,12 @@ class HQ(HQFeatures, tk.Tk):
         tools_menu.add_command(
             label="WAV visualiser (local)",
             command=self.open_wav_visualizer)
+        tools_menu.add_command(
+            label="Release calendar",
+            command=lambda: self.navigate("Releases"))
+        tools_menu.add_command(
+            label="Upload release cover",
+            command=self.upload_selected_cover)
         tools_menu.add_separator()
         tools_menu.add_command(label="Check for HQ updates", command=self.check_for_updates)
         tools_menu.add_separator()
@@ -567,12 +628,17 @@ class HQ(HQFeatures, tk.Tk):
                 "Ctrl+1–9 navigates the studio.\n"
                 "Audio uploads are private drafts, not DistroKid releases."))
         menu.add_cascade(label="Help", menu=help_menu)
-        self.config(menu=menu)
+        for m in (menu, file_menu, view_menu, tools_menu, help_menu):
+            aero.style_menu(m)
+        # Same menus as before, opened from the glass top bar (or F10).
+        self._app_menu = menu
 
     def sign_out(self):
+        self._media_keys.stop()
         self.api = API()
         self.artists, self.releases, self.tracks = [], [], []
         self.applications, self.tasks = [], []
+        self.covers.clear()
         self.login_screen()
 
     def refresh(self, finished=None):
@@ -590,6 +656,8 @@ class HQ(HQFeatures, tk.Tk):
 
         def applied(result):
             self._apply_catalogue(result)
+            self._sync_covers()
+            self._maybe_remind()
             if finished:
                 finished()
 
@@ -597,6 +665,7 @@ class HQ(HQFeatures, tk.Tk):
 
     def _apply_catalogue(self, result):
         self.artists, self.releases, self.tracks = result[:3]
+        self.covers.hydrate_from_disk(self.releases)
         self.apply_feature_data(result[3:])
         self.artist_box["values"] = [a["name"] for a in self.artists]
         if self.artists and self.artist_var.get() not in self.artist_box["values"]:
@@ -612,6 +681,61 @@ class HQ(HQFeatures, tk.Tk):
             if artist and r["artist_id"] == artist["id"]]
         self.release_box["values"] = names
         self.release_box.current(0)
+
+    def _sync_covers(self):
+        pending = [r for r in self.releases if r.get("cover_path")]
+        if not pending or not self.api.token:
+            return
+
+        def work():
+            loaded = []
+            for release in pending:
+                path = release.get("cover_path")
+                try:
+                    signed = self.api.sign_cover(path)
+                    link = signed if str(signed).startswith("http") else self.api.BASE + "/storage/v1" + signed
+                    response = requests.get(link, timeout=30)
+                    response.raise_for_status()
+                    image = store_cached_bytes(path, response.content)
+                    if image is not None:
+                        loaded.append((release["id"], image))
+                except Exception:
+                    continue
+            return loaded
+
+        def done(loaded):
+            for release_id, image in loaded:
+                self.covers.remember(release_id, image)
+            if hasattr(self, "schedule_redraw"):
+                self.schedule_redraw()
+            if hasattr(self, "refresh_cover_preview"):
+                self.refresh_cover_preview()
+
+        def runner():
+            loaded = work()
+            self.after(0, lambda: done(loaded))
+
+        threading.Thread(target=runner, daemon=True).start()
+
+    def _maybe_remind(self):
+        today = __import__("datetime").date.today().isoformat()
+        if self.settings.get("last_reminder_date") == today:
+            return
+        items = upcoming_reminders(
+            self.releases,
+            lead_days=self.settings.get("distrokid_lead_days", 14),
+            horizon_days=self.settings.get("reminder_horizon_days", 10),
+        )
+        digest = reminder_digest(items)
+        if not digest:
+            return
+        self.settings = save_settings({"last_reminder_date": today})
+        windows_toast("Unbound Frequency HQ", digest.split("\n")[0])
+        messagebox.showinfo("Release calendar reminders", digest)
+
+    def cover_for_release(self, release):
+        artist = next((a for a in self.artists if a.get("id") == (release or {}).get("artist_id")), {})
+        return self.covers.resolve(release, artist, (release or {}).get("title"))
 
 
 if __name__ == "__main__":

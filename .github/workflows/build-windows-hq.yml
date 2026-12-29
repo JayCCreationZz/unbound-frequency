@@ -40,6 +40,7 @@ jobs:
           --collect-submodules tusclient
           --collect-all soundfile
           --collect-submodules pygame
+          --add-data "hq-windows/artwork;artwork"
           hq-windows/unbound_hq.py
       - name: Verify artifact
         shell: pwsh

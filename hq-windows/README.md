@@ -1,6 +1,17 @@
-# UNBOUND FREQUENCY HQ 2.5 — Windows 10/11
+# UNBOUND FREQUENCY HQ 2.6 — Windows 10/11
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
+
+## New in HQ 2.6 — Aero studio, covers, calendar and playback controls
+
+- **Aero interface:** frosted-glass dashboard, sidebar, now-playing bar and Apple Music-style polish. Menus open from the top-right menu button or F10.
+- **Release covers:** Owner and Editor can upload a JPG/PNG cover for each album from Artwork QA or the Release Planner. Covers stay in the private bucket `uf-private-covers`. Dashboard cards, the release shelf, now-playing bar and blurred background use the uploaded cover, then bundled artist art, then a generated fallback.
+- **Required Supabase step:** run `supabase/migrations/20261229_cover_art.sql` once in the SQL Editor before uploading covers. Existing catalogue rows keep working without covers.
+- **Full-screen visualiser:** F11 or the Full screen button; Esc leaves full screen. Styles: bars, waveform, radial, particles. Hide chrome for stream capture.
+- **Release calendar:** Releases shows a month view of planned dates and DistroKid submission deadlines. Lead time defaults to 14 days and is configurable in the planner. HQ reminds you on startup; Windows toast notifications are used when available.
+- **Playback keys:** Space play/pause, Left/Right previous/next, Up/Down volume. On Windows, hardware media keys control HQ even when another window is focused.
+
+The updater treats 2.6.0 as newer than 2.5.0, so installing this build will not be offered a downgrade to the previous UI.
 
 ## New in HQ 2.5 — Reactive WAV Studio
 
@@ -70,7 +81,7 @@ HQ retains its staff-only database policies, artist identities and separate lore
 | Applications | Read private applicant queue, update review status and notes |
 | Tasks | Create and update work items, priorities, deadlines and statuses |
 | DistroKid Release Prep | Download local release metadata manifest, view approval status |
-| Artwork QA | Inspect local album cover JPG/PNG and validate 3000×3000 dimensions |
+| Artwork QA | Inspect local album cover JPG/PNG, validate 3000×3000 dimensions, and upload a private cover to a release |
 
 **Publishing remains separate:** HQ uploads do not automatically send audio to DistroKid or post tracks publicly. Public listening continues on official streaming services.
 
@@ -136,7 +147,8 @@ py -3.12 -m venv .venv
 To compile locally:
 
 ```powershell
-.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name Unbound-Frequency-HQ --collect-submodules tusclient hq-windows\unbound_hq.py
+.\.venv\Scripts\python.exe hq-windows\branding.py
+.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name Unbound-Frequency-HQ --icon hq-windows\uf-hq.ico --add-data "hq-windows\artwork;artwork" --collect-submodules tusclient --collect-all soundfile --collect-submodules pygame hq-windows\unbound_hq.py
 ```
 
 The executable appears under `dist\Unbound-Frequency-HQ.exe`.
@@ -145,7 +157,8 @@ The executable appears under `dist\Unbound-Frequency-HQ.exe`.
 
 - Master audio is stored only in the **private** Supabase bucket `uf-private-masters`; upload actions create drafts. Download links expire after two minutes.
 - TUS uses 6 MiB upload chunks but remains subject to the project's upload-size and storage quotas. Large WAV masters may require a paid storage tier or alternative object store.
-- Artwork QA inspects dimensions locally; it does not overwrite a band's approved artwork or upload any cover.
+- Artwork QA can inspect dimensions locally and, for Owner/Editor accounts, upload a private cover to `uf-private-covers`. Uploading a cover does not publish it to the website or DistroKid.
+- Cover uploads need the SQL in `supabase/migrations/20261229_cover_art.sql`. Until that migration is applied, HQ keeps using bundled artist artwork.
 - DistroKid release manifests contain only project/track metadata (no Supabase passwords or signed audio links).
 - The applicant queue is distinct from the public Formspree inbox. Formspree has not been automatically synchronised.
 - The Python desktop UI and its first live upload still require interactive testing on Windows. A green Windows CI build proves tests pass and an EXE was packaged, not that every Supabase operation has been used end to end.

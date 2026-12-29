@@ -51,6 +51,7 @@ create table if not exists public.uf_managed_releases (
   planned_date date,
   distributor text not null default '',
   distribution_url text,
+  cover_path text,
   private_notes text not null default '',
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
