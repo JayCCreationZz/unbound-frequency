@@ -48,26 +48,22 @@ class AudioTests(unittest.TestCase):
             self.assertTrue(np.max(spectrum_bands(
                 analysis.window(0.4), sample_rate)) > 0)
 
-    @unittest.skipUnless(sys.platform == "win32", "Only test Tk GUI on Windows CI")
     def test_visualiser_window_constructs_without_audio_hardware(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from qt_visualizer import VisualizerWindow as QtVisualizer
         with tempfile.TemporaryDirectory() as tmp:
             file = pathlib.Path(tmp) / "test.wav"
             x = np.arange(44100, dtype=np.float32) / 44100
             sf.write(file, (0.5 * np.sin(2 * np.pi * 220 * x)), 44100)
-            try:
-                root = tk.Tk()
-            except tk.TclError as error:
-                self.skipTest("Windows display unavailable: " + str(error))
-            root.withdraw()
-            try:
-                viewer = VisualizerWindow(root, file)
-                self.assertEqual(viewer.analysis.channels, 1)
-                self.assertEqual(len(viewer._smoothed), 40)
-                viewer._draw_waveform(0.5)
-                viewer._draw_spectrum(np.zeros(40, dtype=np.float32))
-                viewer.close()
-            finally:
-                root.destroy()
+            app = QApplication.instance() or QApplication([])
+            viewer = QtVisualizer(str(file))
+            self.assertEqual(viewer.player.analysis.channels, 1)
+            viewer.set_style("radial")
+            viewer._tick()
+            viewer.close()
+            app.processEvents()
 
     def test_not_a_wav_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

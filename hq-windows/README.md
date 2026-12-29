@@ -1,4 +1,18 @@
-# UNBOUND FREQUENCY HQ 2.6 — Windows 10/11
+# UNBOUND FREQUENCY HQ 3.1 — Windows 10/11
+
+## New in HQ 3.1 — visualiser and movable player
+
+- The Qt visualiser runs at 60 fps with log-frequency bands, peak hold, beat pulses, cover-art colours and extra styles: terrain, ring, scope and starfield.
+- Detach the visualiser into a frameless floating window (Ctrl+Shift+V or F8). Drag it, snap it to screen edges, keep it on top, lower opacity, or use picture-in-picture. Dock it back into the main area, a side strip, or a mini player above the now-playing bar.
+- The packaged EXE no longer imports tkinter. Unused Qt Pdf/Qml/Quick/VirtualKeyboard binaries are stripped after Analysis.
+
+## New in HQ 3.0 — Qt studio, stats and video export
+
+- The desktop UI is rebuilt in PySide6. On Windows 10/11 HQ asks DWM for Mica/Acrylic glass and falls back to a solid Aero palette elsewhere.
+- **Stats:** import a DistroKid Bank CSV/TSV (or the emailed zip). Rows are stored privately in `uf_distrokid_earnings` and deduped on re-import. The Stats page shows streams and earnings over time, top stores, tracks and countries, with artist and month filters. The dashboard shows a summary card.
+- **Video export:** render any visualiser style to MP4 (H.264 + AAC) at 9:16 1080×1920 or 16:9 1920×1080, with an optional cover/title overlay and clip range. Export runs in the background and can be cancelled.
+- Required SQL for this version: `supabase/migrations/20261229_cover_art.sql` and `supabase/migrations/20261229_distrokid_stats.sql`.
+- ffmpeg is bundled through `imageio-ffmpeg`. That package redistributes an FFmpeg build; see BUILD.md for licence notes.
 
 **A new native Windows edition, connected to your existing private Unbound Frequency Management Hall.** The original macOS HQ source was not available, so this is a new implementation rather than a byte-for-byte port.
 

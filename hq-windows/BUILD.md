@@ -1,4 +1,4 @@
-# Building Unbound Frequency HQ 2.6 on Windows
+# Building Unbound Frequency HQ 3.0 on Windows
 
 You need 64-bit Python 3.12.
 
@@ -17,14 +17,24 @@ py -3.12 -m unittest discover -s hq-windows -p "test_*.py" -v
 
 ## Packaged EXE
 
-From the repository root:
+From `hq-windows`:
 
 ```bat
-py -3.12 hq-windows\branding.py
-py -3.12 -m PyInstaller --noconfirm --clean --onefile --windowed --name Unbound-Frequency-HQ --icon hq-windows\uf-hq.ico --add-data "hq-windows\artwork;artwork" --collect-submodules tusclient --collect-all soundfile --collect-submodules pygame hq-windows\unbound_hq.py
+build.bat
 ```
 
-The executable appears under `dist\Unbound-Frequency-HQ.exe`. Bundle the `artwork` folder so roster fallback covers are available offline.
+Or:
+
+```bat
+py -3.12 branding.py
+py -3.12 -m PyInstaller --noconfirm --clean hq.spec
+```
+
+The executable appears under `dist\Unbound-Frequency-HQ.exe`. The spec bundles `artwork` and the imageio-ffmpeg binary, and excludes unused Qt modules (WebEngine, 3D, Quick, Charts, Multimedia and similar).
+
+## ffmpeg licence
+
+Video export uses the FFmpeg binary shipped by `imageio-ffmpeg`. That binary is typically built with GPL components such as libx264. Redistributing the HQ EXE therefore redistributes FFmpeg. Keep the imageio-ffmpeg / FFmpeg licence notices with any public Windows build, and do not describe the EXE as containing only MIT/BSD code. HQ itself does not modify FFmpeg; it invokes the bundled executable.
 
 ## Cover-art migration
 

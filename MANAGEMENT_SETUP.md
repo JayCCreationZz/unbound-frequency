@@ -42,7 +42,7 @@ Every private table uses Row Level Security. The schema intentionally grants **n
 
 **Note:** This SQL is intended for a fresh project. It creates audit triggers and policies; if you rerun it after successful setup, first review the existing schema to avoid duplicate trigger/policy errors. Back up the project before structural changes.
 
-Existing projects that already ran `management-schema.sql` should apply `supabase/migrations/20261229_cover_art.sql` once. That migration adds `cover_path` and the private Storage bucket `uf-private-covers` used by Windows HQ 2.6. Do not make the bucket public.
+Existing projects that already ran `management-schema.sql` should apply `supabase/migrations/20261229_cover_art.sql` and, for HQ 3.0 stats, `supabase/migrations/20261229_distrokid_stats.sql` once. That migration adds `cover_path` and the private Storage bucket `uf-private-covers` used by Windows HQ 2.6. Do not make the bucket public.
 
 ## 3. Create and authorise the owner's login
 

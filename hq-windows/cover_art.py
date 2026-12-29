@@ -10,7 +10,7 @@ import uuid
 
 from PIL import Image
 
-import aero
+import art_kit as aero
 
 COVER_BUCKET = "uf-private-covers"
 COVER_TYPES = {
